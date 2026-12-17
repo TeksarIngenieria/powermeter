@@ -6,7 +6,8 @@ Descarga los datos de un medidor Powermeter desde la API privada de Powermate
 (api.powermeter.io) y arma:
 
   data.json                      lo que lee index.html
-  historico/potencia_AAAA-MM.csv potencia cruda cada 5 min (ts_utc, w), acumulada
+  historico/mediciones_AAAA-MM.csv  P, Q, V e I por fase cada 5 min, acumulado
+  historico/mediciones.json      últimos 31 días de lo anterior, para index.html
   historico/diario.csv           energía y demanda máxima por día, acumulada
 
 El plan Inicial de Powermate guarda solo 7 días de datos instantáneos, así que
@@ -44,8 +45,13 @@ CONFIG = RAIZ / "powermeter_config.json"
 SALIDA = RAIZ / "data.json"
 HIST = RAIZ / "historico"
 
+# Variables de instant-v2 (cada 5 min): potencia, reactiva, tensión y corriente por fase.
+VARIABLES = ["P", "Q", "P_R", "P_S", "P_T", "Q_R", "Q_S", "Q_T",
+             "V_R", "V_S", "V_T", "I_R", "I_S", "I_T"]
+DIAS_MEDICIONES_JSON = 31   # cuántos días de mediciones de 5 min lleva historico/mediciones.json
+
 ENDPOINTS_DE_DATOS = [
-    "potencia_7d",
+    "mediciones_7d",
     "energia_diaria_mes",
     "energia_mensual_anio",
     "energia_por_fase",
@@ -228,32 +234,38 @@ def _r(x, n):
 # Histórico propio
 # ---------------------------------------------------------------------------
 
-def guardar_potencia(muestras):
-    """muestras: [(datetime_utc, w)]. Agrega a historico/potencia_AAAA-MM.csv sin duplicar."""
+def guardar_mediciones(filas: dict):
+    """filas: {ts_utc_iso: {variable: valor}}. Agrega a historico/mediciones_AAAA-MM.csv sin duplicar."""
     HIST.mkdir(exist_ok=True)
     por_mes = defaultdict(dict)
-    for t, w in muestras:
-        por_mes[t.strftime("%Y-%m")][t.strftime("%Y-%m-%dT%H:%M:%SZ")] = w
-    for mes, nuevas in por_mes.items():
-        ruta = HIST / f"potencia_{mes}.csv"
+    for ts, vals in filas.items():
+        por_mes[ts[:7]][ts] = vals
+    for mes, nuevas in sorted(por_mes.items()):
+        ruta = HIST / f"mediciones_{mes}.csv"
         existentes = {}
         if ruta.exists():
             with ruta.open(newline="") as fh:
                 for fila in csv.DictReader(fh):
-                    existentes[fila["ts_utc"]] = float(fila["w"])
+                    existentes[fila["ts_utc"]] = {v: float(fila[v]) for v in VARIABLES}
         antes = len(existentes)
         existentes.update(nuevas)
         with ruta.open("w", newline="") as fh:
             w = csv.writer(fh)
-            w.writerow(["ts_utc", "w"])
+            w.writerow(["ts_utc", *VARIABLES])
             for ts in sorted(existentes):
-                w.writerow([ts, round(existentes[ts], 1)])
-        log(f"{ruta.name}: {len(existentes) - antes} muestras nuevas ({len(existentes)} en total).")
+                w.writerow([ts, *(_fmt_var(v, existentes[ts][v]) for v in VARIABLES)])
+        log(f"{ruta.name}: {len(existentes) - antes} mediciones nuevas ({len(existentes)} en total).")
 
 
-def leer_potencia(desde_utc: datetime):
-    muestras = []
-    for ruta in sorted(HIST.glob("potencia_*.csv")):
+def _fmt_var(nombre, valor):
+    # W y VAr enteros; V y A con un decimal.
+    return int(round(valor)) if nombre[0] in "PQ" else round(valor, 1)
+
+
+def leer_mediciones(desde_utc: datetime):
+    """[(datetime_utc, {variable: valor})] desde la fecha indicada, ordenado."""
+    salida = []
+    for ruta in sorted(HIST.glob("mediciones_*.csv")):
         mes = ruta.stem.split("_", 1)[1]
         if mes < desde_utc.strftime("%Y-%m"):
             continue
@@ -261,9 +273,26 @@ def leer_potencia(desde_utc: datetime):
             for fila in csv.DictReader(fh):
                 t = _parse_ts(fila["ts_utc"])
                 if t >= desde_utc:
-                    muestras.append((t, float(fila["w"])))
-    muestras.sort()
-    return muestras
+                    salida.append((t, {v: float(fila[v]) for v in VARIABLES}))
+    salida.sort(key=lambda x: x[0])
+    return salida
+
+
+def escribir_mediciones_json(mediciones, tz, dispositivo):
+    """historico/mediciones.json: formato columnar compacto que lee index.html."""
+    HIST.mkdir(exist_ok=True)
+    salida = {
+        "generado": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "zona_horaria": str(tz),
+        "dispositivo": dispositivo,
+        "unidades": {"P": "W", "Q": "VAr", "V": "V", "I": "A"},
+        "t": [int(t.timestamp()) for t, _ in mediciones],
+    }
+    for v in VARIABLES:
+        salida[v] = [_fmt_var(v, m[v]) for _, m in mediciones]
+    ruta = HIST / "mediciones.json"
+    ruta.write_text(json.dumps(salida, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    log(f"mediciones.json: {len(mediciones)} registros ({ruta.stat().st_size / 1024:.0f} kB).")
 
 
 def actualizar_diario(energia_diaria, muestras, tz):
@@ -346,17 +375,27 @@ def construir(respuestas: dict, cfg: dict, previo: dict) -> dict:
             bloque(nombre, _medidor)
             break
 
-    muestras_nuevas = []
+    def _mediciones(r):
+        data = _primer_nodo(r)["data"]
+        faltan = [v for v in VARIABLES if v not in data]
+        if faltan:
+            raise ValueError(f"faltan variables {faltan}")
+        filas = defaultdict(dict)
+        for v in VARIABLES:
+            for p in data[v]:
+                if p.get("valor") is not None:
+                    filas[p["timestamp"]][v] = float(p["valor"])
+        completas = {ts: f for ts, f in filas.items() if len(f) == len(VARIABLES)}
+        guardar_mediciones(completas)
 
-    def _potencia(r):
-        muestras_nuevas.extend((_parse_ts(ts), float(v)) for ts, v in _serie(r, "P"))
-        guardar_potencia(muestras_nuevas)
+    bloque("mediciones_7d", _mediciones)
 
-    bloque("potencia_7d", _potencia)
-
-    ultimas = leer_potencia(datetime.now(timezone.utc) - timedelta(days=9))
-    if not ultimas:
-        ultimas = sorted(muestras_nuevas)
+    mediciones = leer_mediciones(datetime.now(timezone.utc) - timedelta(days=DIAS_MEDICIONES_JSON))
+    if mediciones:
+        nombre = (datos.get("medidor") or {}).get("nodo") or "Medidor"
+        escribir_mediciones_json(mediciones, tz, nombre)
+    corte = datetime.now(timezone.utc) - timedelta(days=9)
+    ultimas = [(t, m["P"]) for t, m in mediciones if t >= corte]
     if ultimas:
         datos["potencia_15min"] = serie_15min(ultimas)
         tmax, wmax = max(ultimas, key=lambda x: x[1])

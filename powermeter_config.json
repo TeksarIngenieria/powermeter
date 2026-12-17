@@ -7,7 +7,7 @@
   "zona_horaria": "America/Argentina/Buenos_Aires",
   "tiempo_real_path": "/meters/electric/{medidor_id}/realtime_token",
   "endpoints": {
-    "potencia_7d": "/meters/electric/energy/instant-v2?filter=26780&range=ULTIMOS_7_DIAS&granularity=5&fields=p&response_format=v2",
+    "mediciones_7d": "/meters/electric/energy/instant-v2?filter=26780&range=ULTIMOS_7_DIAS&granularity=5&response_format=v2&fields=p,q,p_r,p_s,p_t,q_r,q_s,q_t,v_r,v_s,v_t,i_r,i_s,i_t",
     "energia_diaria_mes": "/meters/electric/energy/history?filter=26780&range=ESTE_MES&period=DAILY&fields=kwh&response_format=v2",
     "energia_mensual_anio": "/meters/electric/energy/history?filter=26780&range=ESTE_ANO&period=MONTHLY&fields=kwh&response_format=v2",
     "energia_por_fase": "/meters/electric/energy/history?filter=26780&fields=kwh&showPhase=true&period=monthly&range=ESTE_ANO",

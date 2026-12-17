@@ -1,672 +1,2779 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-AR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Monitoreo de consumo · Powermeter · Teksar</title>
-<meta name="robots" content="noindex">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/montserrat@5.0.19/400.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/montserrat@5.0.19/500.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/montserrat@5.0.19/600.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/montserrat@5.0.19/700.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<style>
-/* ---------- Tokens ---------- */
-:root {
-  color-scheme: light;
-  --page: #f4f5f1;
-  --surface: #ffffff;
-  --ink: #191919;
-  --ink-2: #5f6157;
-  --grid: #e7e7e7;
-  --axis: #c2c2c2;
-  --hair: rgba(11,11,11,0.10);
-  --brand: #A8C81E;
-  --brand-dark: #8AA617;
-  --head: #111311;
-  --head-ink: #f2f4ea;
-  --head-ink-2: #a9ad9c;
-  /* serie única (consumo): verde Teksar oscurecido para 3:1 sobre blanco */
-  --s-main: #7a9410;
-  /* fases R / S / T: slots categóricos validados (CVD) */
-  --s-r: #257de0;
-  --s-s: #f47230;
-  --s-t: #00b894;
-  /* rampa secuencial verde (mapa de calor), de ~0 a máximo */
-  --q0: #f1f5e1; --q1: #dbe8a6; --q2: #bfd665; --q3: #A8C81E; --q4: #7f9a12; --q5: #56690a; --q6: #343f05;
-  --good: #0aac23; --warn: #fbb315; --crit: #dc3c3d;
-  --good-ink: #006c10; --warn-ink: #8a5a00; --crit-ink: #b42324;
-  --font: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --page: #0b0b0b;
-    --surface: #191919;
-    --ink: #efefef;
-    --ink-2: #a3a596;
-    --grid: #303030;
-    --axis: #474747;
-    --hair: rgba(255,255,255,0.10);
-    --head: #000000;
-    --s-main: #95b31a;
-    --s-r: #338ced;
-    --s-s: #e76624;
-    --s-t: #00a888;
-    --q0: #23261a; --q1: #3a4614; --q2: #556a12; --q3: #7a9812; --q4: #9dbd1d; --q5: #c2dc4f; --q6: #e3f19a;
-    --good-ink: #53c556; --warn-ink: #fbb315; --crit-ink: #f07a7b;
-  }
-}
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Argenplug Energy Studio — Monitoreo en línea (Powermeter)</title>
 
-* { box-sizing: border-box; }
-html, body { margin: 0; }
-body { background: var(--page); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  <!-- Fuente Inter -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.3.2/400.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.3.2/500.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.3.2/600.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.3.2/700.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.3.2/800.css" />
 
-/* ---------- Encabezado ---------- */
-.top { background: var(--head); color: var(--head-ink); border-bottom: 3px solid var(--brand); }
-.top-in { max-width: 1240px; margin: 0 auto; padding: 18px 24px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
-.brand img { height: 34px; display: block; }
-.wordmark { font-weight: 700; font-size: 26px; letter-spacing: -0.5px; color: var(--brand); line-height: 1; }
-.wordmark small { display: block; font-size: 10px; letter-spacing: 2.4px; text-transform: uppercase; color: var(--head-ink-2); font-weight: 500; margin-top: 3px; }
-.title { flex: 1 1 320px; min-width: 0; }
-.title h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.2px; }
-.title .ruta { color: var(--head-ink-2); font-size: 13px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.meta { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-size: 12px; color: var(--head-ink-2); }
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(255,255,255,0.08); color: var(--head-ink); }
-.chip svg { width: 14px; height: 14px; flex: none; }
+  <!-- Tailwind CSS (navegador) -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.js"></script>
+  <!-- SheetJS (xlsx) para exportar -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://cdn.jsdelivr.net/npm/lucide@1.94.0/dist/umd/lucide.min.js"></script>
 
-/* ---------- Layout ---------- */
-main { max-width: 1240px; margin: 0 auto; padding: 24px; display: grid; gap: 16px; }
-.row { display: grid; gap: 16px; }
-.row-hero { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
-.row-2 { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-@media (max-width: 900px) { .row-hero, .row-2 { grid-template-columns: 1fr; } main { padding: 16px; } }
-@media (max-width: 520px) {
-  .top-in { padding: 16px; } .meta { align-items: flex-start; } .card { padding: 16px; }
-  .hero-num { font-size: 48px; } .kpis { gap: 12px; } .kpi { padding: 14px; } .kpi .v { font-size: 22px; }
-  .heat, .solar-band { grid-template-columns: 58px repeat(24, minmax(0, 1fr)); gap: 1px; }
-  .heat .c { height: 22px; border-radius: 2px; } .scale .bar { width: 110px; }
-}
-
-.card { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px var(--hair); padding: 20px; min-width: 0; }
-.card-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.card-h h2 { margin: 0; font-size: 15px; font-weight: 600; }
-.card-h .sub { color: var(--ink-2); font-size: 12px; margin-top: 2px; }
-.tog { font: inherit; font-size: 12px; font-weight: 600; color: var(--ink-2); background: transparent; border: 1px solid var(--hair); border-radius: 8px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
-.tog:hover { color: var(--ink); border-color: var(--axis); }
-.tog:focus-visible { outline: 2px solid var(--brand-dark); outline-offset: 2px; }
-
-/* ---------- Hero / tiempo real ---------- */
-.hero-label { font-size: 13px; color: var(--ink-2); font-weight: 500; }
-.hero-num { font-size: 56px; font-weight: 600; letter-spacing: -1.5px; line-height: 1.05; margin: 4px 0 2px; }
-.hero-num span { font-size: 22px; font-weight: 500; letter-spacing: 0; color: var(--ink-2); margin-left: 6px; }
-.hero-sub { color: var(--ink-2); font-size: 12px; margin-bottom: 16px; }
-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-th, td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
-th { color: var(--ink-2); font-weight: 500; font-size: 12px; }
-th:first-child, td:first-child { text-align: left; }
-td { font-variant-numeric: tabular-nums; }
-tbody tr:last-child td { border-bottom: none; }
-.scrollx { overflow-x: auto; margin: 0 -4px; }
-.key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
-.st { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
-.st svg { width: 13px; height: 13px; }
-.st.ok { color: var(--good-ink); } .st.warn { color: var(--warn-ink); } .st.crit { color: var(--crit-ink); }
-.callout { margin-top: 14px; display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--warn) 12%, transparent); font-size: 12.5px; }
-.callout svg { width: 16px; height: 16px; flex: none; margin-top: 1px; color: var(--warn-ink); }
-.callout b { font-weight: 600; }
-
-/* ---------- KPIs ---------- */
-.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-@media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.kpi { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px var(--hair); padding: 16px 18px; min-width: 0; }
-.kpi .l { font-size: 12.5px; color: var(--ink-2); font-weight: 500; }
-.kpi .v { font-size: 26px; font-weight: 600; letter-spacing: -0.5px; margin-top: 6px; line-height: 1.15; }
-.kpi .v small { font-size: 14px; font-weight: 500; color: var(--ink-2); margin-left: 4px; letter-spacing: 0; }
-.kpi .d { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
-.kpi .d b { color: var(--ink); font-weight: 600; }
-
-/* ---------- Gráficos ---------- */
-.plot { position: relative; height: 300px; }
-.plot.sm { height: 250px; }
-.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); margin: -4px 0 10px; }
-.legend span { display: inline-flex; align-items: center; }
-.tablewrap { display: none; max-height: 320px; overflow: auto; }
-.card.show-table .plot, .card.show-table .heat, .card.show-table .legend, .card.show-table .scale { display: none; }
-.card.show-table .tablewrap { display: block; }
-.nota { color: var(--ink-2); font-size: 12px; margin-top: 10px; }
-
-/* ---------- Mapa de calor ---------- */
-.heat { display: grid; grid-template-columns: 74px repeat(24, minmax(0, 1fr)); gap: 2px; font-size: 11px; }
-.heat .hd { color: var(--ink-2); text-align: center; padding-bottom: 2px; font-variant-numeric: tabular-nums; }
-.heat .rl { color: var(--ink-2); display: flex; align-items: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.heat .c { height: 26px; border-radius: 3px; outline: none; }
-.heat .c.na { background: repeating-linear-gradient(135deg, transparent 0 4px, var(--grid) 4px 5px); }
-.heat .c:hover, .heat .c:focus-visible { box-shadow: 0 0 0 2px var(--ink); }
-.scale { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: 11.5px; color: var(--ink-2); }
-.scale .bar { width: 180px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--q0), var(--q1), var(--q2), var(--q3), var(--q4), var(--q5), var(--q6)); }
-.solar-band { display: grid; grid-template-columns: 74px repeat(24, minmax(0, 1fr)); gap: 2px; margin-top: 4px; font-size: 11px; color: var(--ink-2); }
-.solar-band .sb { grid-column: 11 / span 10; border-top: 2px solid var(--brand); padding-top: 3px; text-align: center; }
-
-/* ---------- Tooltip (mapa de calor) ---------- */
-#tip { position: fixed; pointer-events: none; z-index: 10; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--hair), 0 6px 18px rgba(0,0,0,0.12); border-radius: 8px; padding: 7px 10px; font-size: 12px; display: none; }
-#tip b { font-size: 14px; font-weight: 600; display: block; }
-#tip span { color: var(--ink-2); }
-
-footer { max-width: 1240px; margin: 0 auto; padding: 8px 24px 32px; color: var(--ink-2); font-size: 12px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.error { background: var(--surface); border-radius: 12px; padding: 24px; box-shadow: 0 0 0 1px var(--hair); }
-.dim { opacity: .45; }
-</style>
-</head>
-<body>
-
-<header class="top">
-  <div class="top-in">
-    <a class="brand" id="brand" href="#"></a>
-    <div class="title">
-      <h1>Monitoreo de consumo eléctrico</h1>
-      <div class="ruta" id="ruta">Cargando…</div>
-    </div>
-    <div class="meta">
-      <span class="chip" id="estado"></span>
-      <span id="actualizado"></span>
-    </div>
-  </div>
-</header>
-
-<main id="app">
-  <div class="row row-hero">
-    <section class="card" id="card-rt">
-      <div class="hero-label">Potencia activa ahora</div>
-      <div class="hero-num" id="rt-p">–</div>
-      <div class="hero-sub" id="rt-t"></div>
-      <div class="scrollx"><table aria-label="Mediciones por fase">
-        <thead><tr><th>Fase</th><th>Tensión</th><th>Corriente</th><th>P</th><th>Q</th><th>cos φ</th></tr></thead>
-        <tbody id="rt-body"></tbody>
-      </table></div>
-      <div id="rt-callout"></div>
-    </section>
-    <section class="kpis" id="kpis" aria-label="Indicadores"></section>
-  </div>
-
-  <section class="card" id="card-pot">
-    <div class="card-h">
-      <div><h2>Potencia activa · últimos 7 días</h2><div class="sub">kW, promedio cada 15 minutos</div></div>
-      <button class="tog" data-card="card-pot">Ver tabla</button>
-    </div>
-    <div class="plot"><canvas id="ch-pot" role="img" aria-label="Curva de potencia de los últimos 7 días"></canvas></div>
-    <div class="tablewrap" id="tb-pot"></div>
-  </section>
-
-  <section class="card" id="card-heat">
-    <div class="card-h">
-      <div><h2>Perfil horario</h2><div class="sub">kW promedio en cada hora, por día. Sirve para ver turnos de trabajo y consumo en horario solar.</div></div>
-      <button class="tog" data-card="card-heat">Ver tabla</button>
-    </div>
-    <div class="heat" id="heat"></div>
-    <div class="solar-band" aria-hidden="true"><div class="sb">horario solar útil (9 a 19 h)</div></div>
-    <div class="scale"><span>0 kW</span><span class="bar"></span><span id="heat-max"></span><span style="margin-left:12px">▨ sin datos</span></div>
-    <div class="tablewrap" id="tb-heat"></div>
-  </section>
-
-  <div class="row row-2">
-    <section class="card" id="card-dia">
-      <div class="card-h">
-        <div><h2>Energía diaria · <span id="mes-nombre"></span></h2><div class="sub">kWh por día; el día de hoy está en curso</div></div>
-        <button class="tog" data-card="card-dia">Ver tabla</button>
-      </div>
-      <div class="plot sm"><canvas id="ch-dia" role="img" aria-label="Energía diaria del mes"></canvas></div>
-      <div class="tablewrap" id="tb-dia"></div>
-    </section>
-    <section class="card" id="card-mes">
-      <div class="card-h">
-        <div><h2>Energía mensual · <span id="anio"></span></h2><div class="sub">MWh por mes; el mes actual está en curso</div></div>
-        <button class="tog" data-card="card-mes">Ver tabla</button>
-      </div>
-      <div class="plot sm"><canvas id="ch-mes" role="img" aria-label="Energía mensual del año"></canvas></div>
-      <div class="tablewrap" id="tb-mes"></div>
-    </section>
-  </div>
-
-  <section class="card" id="card-fase">
-    <div class="card-h">
-      <div><h2>Energía por fase</h2><div class="sub">kWh por mes en cada fase</div></div>
-      <button class="tog" data-card="card-fase">Ver tabla</button>
-    </div>
-    <div class="legend" id="lg-fase"></div>
-    <div class="plot sm"><canvas id="ch-fase" role="img" aria-label="Energía mensual por fase"></canvas></div>
-    <div class="tablewrap" id="tb-fase"></div>
-    <div class="nota" id="nota-fase"></div>
-  </section>
-</main>
-
-<footer>
-  <span>Datos: Powermate (Powermeter) · actualización automática cada hora</span>
-  <span id="avisos"></span>
-  <span>Teksar Ingeniería SRL</span>
-</footer>
-<div id="tip" role="tooltip"></div>
-
-<script>
-/* ================================================================
-   Configuración
-   ================================================================ */
-// Para usar los logos de Teksar, pegá acá el data URI en base64 (el mismo que usan el cotizador y la app de obras).
-// Si queda vacío, se muestra la palabra "teksar" en Montserrat.
-const LOGO_ICONO = "";      // ej. "data:image/png;base64,iVBOR..."
-const LOGO_TEXTO = "";      // ej. "data:image/png;base64,iVBOR..."
-const DATA_URL = "data.json";
-const HORAS_DESACTUALIZADO = 3;   // si data.json es más viejo, el estado pasa a "Desactualizado"
-
-/* ================================================================
-   Utilidades
-   ================================================================ */
-const $ = (id) => document.getElementById(id);
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const nf = (d) => new Intl.NumberFormat("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d });
-const f0 = nf(0), f1 = nf(1), f2 = nf(2);
-const fmt = (v, d = 1) => v == null || isNaN(v) ? "–" : nf(d).format(v);
-const kwhAuto = (kwh) => Math.abs(kwh) >= 1000 ? [f2.format(kwh / 1000), "MWh"] : [f0.format(kwh), "kWh"];
-
-let TZ = "America/Argentina/Buenos_Aires";
-const partsCache = new Map();
-function partes(ms) {
-  // fecha/hora local en la zona del medidor
-  const k = Math.floor(ms / 60000);
-  if (partsCache.has(k)) return partsCache.get(k);
-  const p = {};
-  for (const x of new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23" }).formatToParts(ms)) p[x.type] = x.value;
-  const r = { fecha: `${p.year}-${p.month}-${p.day}`, h: +p.hour, m: +p.minute, dow: p.weekday };
-  partsCache.set(k, r);
-  return r;
-}
-const DOW = { Sun: "dom", Mon: "lun", Tue: "mar", Wed: "mié", Thu: "jue", Fri: "vie", Sat: "sáb" };
-const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
-const MES3 = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
-const fechaCorta = (iso) => { const [y, m, d] = iso.split("-"); return `${d}/${m}`; };
-const dowDeFecha = (iso) => ["dom","lun","mar","mié","jue","vie","sáb"][new Date(iso + "T12:00:00Z").getUTCDay()];
-function fechaHora(ms) { const p = partes(ms); return `${DOW[p.dow]} ${fechaCorta(p.fecha)} ${String(p.h).padStart(2, "0")}:${String(p.m).padStart(2, "0")}`; }
-function medianoche(ms) { // ms UTC de la medianoche local que contiene a ms
-  const p = partes(ms); return ms - (p.h * 60 + p.m) * 60000 - (ms % 60000);
-}
-function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
-
-const ICON = {
-  ok: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>',
-  warn: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5l7 12.5H1L8 1.5z" opacity=".9"/><path d="M8 6v4M8 12v.01" stroke="#111" stroke-width="1.6" stroke-linecap="round"/></svg>',
-  crit: '<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="7"/><path d="M8 4.5v4.5M8 11.3v.01" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>',
-  dot: (c) => `<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="${c}"/></svg>`,
-};
-
-function tabla(cont, cabeceras, filas) {
-  const t = el("table"), th = el("thead"), tr = el("tr");
-  cabeceras.forEach((h) => tr.appendChild(el("th", null, h)));
-  th.appendChild(tr); t.appendChild(th);
-  const tb = el("tbody");
-  filas.forEach((f) => { const r = el("tr"); f.forEach((c) => r.appendChild(el("td", null, c))); tb.appendChild(r); });
-  t.appendChild(tb); cont.replaceChildren(t);
-}
-
-document.querySelectorAll(".tog").forEach((b) => b.addEventListener("click", () => {
-  const c = $(b.dataset.card); const on = c.classList.toggle("show-table");
-  b.textContent = on ? "Ver gráfico" : "Ver tabla";
-}));
-
-/* ================================================================
-   Chart.js: estilo común
-   ================================================================ */
-const charts = [];
-function base() {
-  const ink2 = css("--ink-2"), grid = css("--grid"), axis = css("--axis");
-  Chart.defaults.font.family = css("--font");
-  Chart.defaults.font.size = 11.5;
-  Chart.defaults.color = ink2;
-  return {
-    ink2, grid, axis,
-    tooltip: {
-      backgroundColor: css("--surface"), titleColor: ink2, bodyColor: css("--ink"),
-      borderColor: css("--hair"), borderWidth: 1, padding: 10, cornerRadius: 8, displayColors: true,
-      boxWidth: 12, boxHeight: 2, usePointStyle: false,
-      titleFont: { weight: "500", size: 11.5 }, bodyFont: { weight: "600", size: 13 },
-    },
-  };
-}
-// línea vertical que sigue al puntero
-const crosshair = {
-  id: "crosshair",
-  afterDatasetsDraw(c) {
-    const a = c.tooltip && c.tooltip.getActiveElements();
-    if (!a || !a.length) return;
-    const x = a[0].element.x, { top, bottom } = c.chartArea, g = c.ctx;
-    g.save(); g.strokeStyle = css("--axis"); g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(x) + .5, top); g.lineTo(Math.round(x) + .5, bottom); g.stroke(); g.restore();
-  },
-};
-// línea de referencia punteada con nombre y valor
-const refLine = {
-  id: "refLine",
-  beforeDatasetsDraw(c, _a, o) {
-    if (!o || o.value == null) return;
-    const y = c.scales.y.getPixelForValue(o.value), { left, right } = c.chartArea, g = c.ctx;
-    g.save(); g.strokeStyle = css("--ink-2"); g.lineWidth = 1.5; g.setLineDash([6, 4]);
-    g.beginPath(); g.moveTo(left, y); g.lineTo(right, y); g.stroke(); g.restore();
-  },
-  afterDatasetsDraw(c, _a, o) {
-    if (!o || o.value == null || !o.label) return;
-    const y = c.scales.y.getPixelForValue(o.value), { right } = c.chartArea, g = c.ctx;
-    g.save(); g.font = `600 11px ${css("--font")}`;
-    const w = g.measureText(o.label).width, h = 18, x = right - w - 10, top = y - h - 4;
-    g.fillStyle = css("--surface"); g.strokeStyle = css("--hair"); g.lineWidth = 1;
-    g.beginPath(); g.roundRect(x - 6, top, w + 12, h, 5); g.fill(); g.stroke();
-    g.fillStyle = css("--ink-2"); g.textAlign = "left"; g.textBaseline = "middle";
-    g.fillText(o.label, x, top + h / 2 + 0.5); g.restore();
-  },
-};
-
-/* ================================================================
-   Render
-   ================================================================ */
-let D = null;
-
-function renderEncabezado() {
-  const m = D.medidor || {};
-  const brand = $("brand"); brand.replaceChildren();
-  if (LOGO_ICONO) { const i = el("img"); i.src = LOGO_ICONO; i.alt = ""; brand.appendChild(i); }
-  if (LOGO_TEXTO) { const i = el("img"); i.src = LOGO_TEXTO; i.alt = "Teksar"; brand.appendChild(i); }
-  else { const w = el("div", "wordmark", "teksar"); w.appendChild(el("small", null, "ingeniería")); brand.appendChild(w); }
-
-  $("ruta").textContent = [m.empresa, m.zona, m.nodo].filter(Boolean).join(" › ") + (m.producto ? `  ·  Powermeter ${m.producto} · ${m.fases || 3} fases · medidor ${m.id}` : "");
-  const gen = Date.parse(D.generado);
-  const viejo = (Date.now() - gen) / 3.6e6 > HORAS_DESACTUALIZADO;
-  const estado = $("estado");
-  if (viejo) estado.innerHTML = ICON.warn.replace('fill="currentColor"', `fill="${css("--warn")}"`) + "<span>Datos desactualizados</span>";
-  else if (m.online === false) estado.innerHTML = ICON.dot(css("--crit")) + "<span>Medidor fuera de línea</span>";
-  else estado.innerHTML = ICON.dot(css("--good")) + "<span>Medidor en línea</span>";
-  $("actualizado").textContent = "Actualizado " + fechaHora(gen);
-}
-
-function renderTiempoReal() {
-  const rt = D.tiempo_real;
-  if (!rt) { $("card-rt").querySelector(".hero-sub").textContent = "Sin lectura en tiempo real"; return; }
-  const p = rt.total.p_kw;
-  $("rt-p").innerHTML = ""; $("rt-p").append(fmt(p, 1)); $("rt-p").appendChild(el("span", null, "kW"));
-  $("rt-t").textContent = `Lectura ${fechaHora(Date.parse(rt.t))} · Q ${fmt(rt.total.q_kvar, 1)} kVAr · cos φ total ${fmt(rt.total.cos_fi, 2)}`;
-  const tb = $("rt-body"); tb.replaceChildren();
-  const color = { R: css("--s-r"), S: css("--s-s"), T: css("--s-t") };
-  const bajos = [];
-  for (const f of rt.fases) {
-    const tr = el("tr");
-    const td0 = el("td"); const k = el("span", "key"); k.style.background = color[f.fase]; td0.append(k, `Fase ${f.fase}`); tr.appendChild(td0);
-    tr.appendChild(el("td", null, `${fmt(f.v, 1)} V`));
-    tr.appendChild(el("td", null, `${fmt(f.i, 1)} A`));
-    tr.appendChild(el("td", null, `${fmt(f.p_kw, 1)} kW`));
-    tr.appendChild(el("td", null, `${fmt(f.q_kvar, 1)} kVAr`));
-    const td = el("td"); const s = el("span", "st");
-    const c = f.cos_fi;
-    const nivel = c == null ? null : c >= 0.9 ? "ok" : c >= 0.7 ? "warn" : "crit";
-    if (nivel) { s.classList.add(nivel); s.innerHTML = ICON[nivel]; s.append(fmt(c, 2)); if (nivel === "crit") bajos.push(f); }
-    else s.append("–");
-    td.appendChild(s); tr.appendChild(td); tb.appendChild(tr);
-  }
-  const box = $("rt-callout"); box.replaceChildren();
-  if (bajos.length && rt.total.cos_fi >= 0.85) {
-    const c = el("div", "callout"); c.innerHTML = ICON.warn;
-    const t = el("div");
-    const b = el("b", null, "cos φ por fase muy dispar. ");
-    t.append(b, `${bajos.map((f) => `Fase ${f.fase}: ${fmt(f.cos_fi, 2)}`).join(", ")} con el total en ${fmt(rt.total.cos_fi, 2)}. ` +
-      "Puede ser carga real desbalanceada o TI que no corresponden a su fase de tensión; conviene verificarlo antes de usar el reparto por fase.");
-    c.appendChild(t); box.appendChild(c);
-  }
-}
-
-function renderKPIs() {
-  const k = $("kpis"); k.replaceChildren();
-  const add = (label, valor, unidad, detalle) => {
-    const c = el("div", "kpi"); c.appendChild(el("div", "l", label));
-    const v = el("div", "v", valor); if (unidad) v.appendChild(el("small", null, unidad)); c.appendChild(v);
-    if (detalle) { const d = el("div", "d"); d.append(...detalle); c.appendChild(d); }
-    k.appendChild(c);
-  };
-  // energía del mes a la fecha
-  const dias = D.energia_diaria_mes || [];
-  const totMes = dias.reduce((s, [, v]) => s + (v || 0), 0);
-  const [vMes, uMes] = kwhAuto(totMes);
-  add("Energía del mes", vMes, uMes, [dias.length ? `al ${fechaCorta(dias[dias.length - 1][0])}` : ""]);
-  // proyección
-  const pr = D.proyeccion_mes;
-  if (pr && pr.kwh_proyectado != null) {
-    const [v, u] = kwhAuto(pr.kwh_proyectado);
-    const signo = pr.variacion_pct > 0 ? "▲ +" : pr.variacion_pct < 0 ? "▼ " : "";
-    const [va, ua] = kwhAuto(pr.kwh_mes_anterior);
-    add("Proyección del mes", v, u, [el("b", null, `${signo}${fmt(pr.variacion_pct, 1)} %`), ` vs mes anterior (${va} ${ua})`]);
-  }
-  // demanda máxima
-  const mx = D.potencia_max_7d;
-  if (mx) add("Demanda máxima · 7 días", fmt(mx.kw, 1), "kW", [fechaHora(Date.parse(mx.t)) + " (5 min)"]);
-  // consumo base y energía en horario solar (desde la curva de 15 min)
-  const s = serie();
-  if (s.length) {
-    const noche = s.filter((p) => { const h = partes(p.x).h; return h >= 0 && h < 6 && p.y != null; }).map((p) => p.y).sort((a, b) => a - b);
-    const base = noche.length ? noche[Math.floor(noche.length / 2)] : null;
-    add("Consumo base", fmt(base, 1), "kW", ["mediana entre 0 y 6 h, últimos 7 días"]);
-    let tot = 0, sol = 0;
-    for (const p of s) { if (p.y == null) continue; const e = p.y * 0.25; tot += e; const h = partes(p.x).h; if (h >= 9 && h < 19) sol += e; }
-    add("Energía en horario solar", tot ? fmt(100 * sol / tot, 0) : "–", "%", [`entre 9 y 19 h · ${f0.format(sol)} de ${f0.format(tot)} kWh en 7 días`]);
-  }
-  if (D.cos_fi_mes != null) add("cos φ del mes", fmt(D.cos_fi_mes, 2), "", [`referencia habitual: 0,95 · ${D.cos_fi_mes >= 0.95 ? "cumple" : "por debajo"}`]);
-}
-
-let _serie = null;
-function serie() {
-  if (_serie) return _serie;
-  const p = D.potencia_15min; if (!p) return (_serie = []);
-  const t0 = Date.parse(p.inicio), paso = p.paso_min * 60000;
-  return (_serie = p.kw.map((y, i) => ({ x: t0 + i * paso, y })));
-}
-
-function renderPotencia(B) {
-  const s = serie(); if (!s.length) return;
-  const main = css("--s-main");
-  const xmin = s[0].x, xmax = s[s.length - 1].x;
-  const ticks = []; for (let t = medianoche(xmin) + 86400000; t <= xmax; t += 86400000) ticks.push(t);
-  const mx = D.potencia_max_7d;
-  charts.push(new Chart($("ch-pot"), {
-    type: "line",
-    data: { datasets: [{ data: s, borderColor: main, borderWidth: 2, borderJoinStyle: "round", borderCapStyle: "round",
-      pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: main, pointHoverBorderColor: css("--surface"), pointHoverBorderWidth: 2,
-      fill: "origin", backgroundColor: hexA(main, 0.10), tension: 0, spanGaps: false }] },
-    options: {
-      parsing: false, normalized: true, animation: false, maintainAspectRatio: false,
-      interaction: { mode: "index", intersect: false },
-      layout: { padding: { top: 18 } },
-      plugins: {
-        legend: { display: false },
-        refLine: mx ? { value: mx.kw, label: `Pico 5 min · ${fmt(mx.kw, 1)} kW` } : {},
-        tooltip: { ...B.tooltip, displayColors: false, callbacks: { title: (it) => fechaHora(it[0].parsed.x), label: (it) => `${fmt(it.parsed.y, 1)} kW` } },
-      },
-      scales: {
-        x: { type: "linear", min: xmin, max: xmax, grid: { color: B.grid, drawTicks: false }, border: { color: B.axis },
-          afterBuildTicks: (ax) => { ax.ticks = ticks.map((v) => ({ value: v })); },
-          ticks: { autoSkip: false, maxRotation: 0, padding: 6, callback: function (v, i) {
-            const porTick = this.width / Math.max(1, ticks.length), p = partes(v + 3600000);
-            if (porTick >= 80) return `${DOW[p.dow]} ${fechaCorta(p.fecha)}`;
-            if (porTick >= 42) return fechaCorta(p.fecha);
-            return i % 2 ? "" : fechaCorta(p.fecha);
-          } } },
-        y: { beginAtZero: true, grid: { color: B.grid, drawTicks: false }, border: { display: false },
-          ticks: { padding: 8, callback: (v) => `${f0.format(v)} kW` } },
-      },
-    },
-    plugins: [crosshair, refLine],
-  }));
-  // tabla: horaria para que sea legible
-  const filas = []; const porHora = new Map();
-  for (const p of s) { if (p.y == null) continue; const q = partes(p.x); const k = `${q.fecha} ${String(q.h).padStart(2, "0")}:00`; const e = porHora.get(k) || [0, 0]; e[0] += p.y; e[1]++; porHora.set(k, e); }
-  for (const [k, [sum, n]] of porHora) filas.push([`${dowDeFecha(k.slice(0, 10))} ${fechaCorta(k.slice(0, 10))} ${k.slice(11)}`, `${fmt(sum / n, 1)} kW`]);
-  tabla($("tb-pot"), ["Hora (promedio horario)", "Potencia"], filas);
-}
-
-function renderHeat() {
-  const s = serie(); if (!s.length) return;
-  const acc = new Map();
-  for (const p of s) { if (p.y == null) continue; const q = partes(p.x); const k = q.fecha; if (!acc.has(k)) acc.set(k, Array.from({ length: 24 }, () => [0, 0])); const c = acc.get(k)[q.h]; c[0] += p.y; c[1]++; }
-  const dias = [...acc.keys()].sort();
-  let max = 0; for (const d of dias) for (const [sum, n] of acc.get(d)) if (n) max = Math.max(max, sum / n);
-  const ramp = ["--q0", "--q1", "--q2", "--q3", "--q4", "--q5", "--q6"].map(css);
-  const colorDe = (v) => {
-    const t = Math.max(0, Math.min(1, v / (max || 1))) * (ramp.length - 1);
-    const i = Math.floor(t), f = t - i; if (i >= ramp.length - 1) return ramp[ramp.length - 1];
-    const a = parseInt(ramp[i].slice(1), 16), b = parseInt(ramp[i + 1].slice(1), 16);
-    const mix = (sh) => Math.round(((a >> sh) & 255) * (1 - f) + ((b >> sh) & 255) * f);
-    return `rgb(${mix(16)},${mix(8)},${mix(0)})`;
-  };
-  const g = $("heat"); g.replaceChildren(); g.appendChild(el("div"));
-  for (let h = 0; h < 24; h++) g.appendChild(el("div", "hd", h % 3 === 0 ? String(h).padStart(2, "0") : ""));
-  const tip = $("tip");
-  const filasTabla = [];
-  for (const d of dias) {
-    g.appendChild(el("div", "rl", `${dowDeFecha(d)} ${fechaCorta(d)}`));
-    const fila = [`${dowDeFecha(d)} ${fechaCorta(d)}`];
-    acc.get(d).forEach(([sum, n], h) => {
-      const c = el("div", "c"); c.tabIndex = 0;
-      const v = n ? sum / n : null;
-      const txt = v == null ? "sin datos" : `${fmt(v, 1)} kW`;
-      if (v == null) c.classList.add("na"); else c.style.background = colorDe(v);
-      const rango = `${dowDeFecha(d)} ${fechaCorta(d)} · ${String(h).padStart(2, "0")}–${String(h + 1).padStart(2, "0")} h`;
-      c.setAttribute("aria-label", `${rango}: ${txt}`);
-      const show = (ev) => {
-        tip.replaceChildren(el("b", null, txt), el("span", null, rango)); tip.style.display = "block";
-        const r = c.getBoundingClientRect(); const tw = tip.offsetWidth;
-        tip.style.left = Math.min(window.innerWidth - tw - 8, Math.max(8, r.left + r.width / 2 - tw / 2)) + "px";
-        tip.style.top = (r.top - tip.offsetHeight - 8) + "px";
-      };
-      c.addEventListener("pointerenter", show); c.addEventListener("focus", show);
-      c.addEventListener("pointerleave", () => (tip.style.display = "none")); c.addEventListener("blur", () => (tip.style.display = "none"));
-      g.appendChild(c);
-      fila.push(v == null ? "" : fmt(v, 1));
-    });
-    filasTabla.push(fila);
-  }
-  $("heat-max").textContent = `${fmt(max, 0)} kW`;
-  tabla($("tb-heat"), ["Día", ...Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, "0")} h`)], filasTabla);
-}
-
-function barras(canvas, labels, valores, opts, B) {
-  const main = css("--s-main");
-  const colores = valores.map((_, i) => opts.parcial === i ? hexA(main, 0.45) : main);
-  charts.push(new Chart(canvas, {
-    type: "bar",
-    data: { labels, datasets: [{ data: valores, backgroundColor: colores, hoverBackgroundColor: colores.map(() => css("--brand-dark")),
-      borderRadius: 4, borderSkipped: "start", maxBarThickness: 24, categoryPercentage: 0.86, barPercentage: 0.92 }] },
-    options: {
-      animation: false, maintainAspectRatio: false,
-      interaction: { mode: "index", intersect: false },
-      plugins: { legend: { display: false }, refLine: opts.ref || {},
-        tooltip: { ...B.tooltip, displayColors: false, callbacks: { title: (it) => opts.titulo(it[0].dataIndex), label: (it) => opts.valor(it.parsed.y, it.dataIndex) } } },
-      scales: {
-        x: { grid: { display: false }, border: { color: B.axis }, ticks: { maxRotation: 0, autoSkip: true, autoSkipPadding: 6 } },
-        y: { beginAtZero: true, grid: { color: B.grid, drawTicks: false }, border: { display: false }, ticks: { padding: 8, callback: opts.eje } },
-      },
-    },
-    plugins: [refLine],
-  }));
-}
-
-function renderDiaria(B) {
-  const d = D.energia_diaria_mes || []; if (!d.length) return;
-  const ult = d[d.length - 1][0];
-  const [y, m] = ult.split("-");
-  $("mes-nombre").textContent = `${MESES[+m - 1]} ${y}`;
-  const hoy = partes(Date.now()).fecha;
-  const iParcial = d.findIndex(([f]) => f === hoy);
-  const habiles = d.filter(([f, v], i) => i !== iParcial && !["sáb", "dom"].includes(dowDeFecha(f)) && v > 0).map(([, v]) => v);
-  const prom = habiles.length ? habiles.reduce((a, b) => a + b, 0) / habiles.length : null;
-  barras($("ch-dia"), d.map(([f]) => String(+f.slice(8))), d.map(([, v]) => v), {
-    parcial: iParcial >= 0 ? iParcial : null,
-    ref: prom ? { value: prom, label: `Promedio días hábiles · ${f0.format(prom)} kWh` } : null,
-    titulo: (i) => `${dowDeFecha(d[i][0])} ${fechaCorta(d[i][0])}${i === iParcial ? " · en curso" : ""}`,
-    valor: (v) => `${fmt(v, 1)} kWh`,
-    eje: (v) => `${f0.format(v)}`,
-  }, B);
-  tabla($("tb-dia"), ["Día", "Energía"], d.map(([f, v], i) => [`${dowDeFecha(f)} ${fechaCorta(f)}${i === iParcial ? " (en curso)" : ""}`, `${fmt(v, 1)} kWh`]));
-}
-
-function renderMensual(B) {
-  let d = D.energia_mensual_anio || []; if (!d.length) return;
-  const primero = d.findIndex(([, v]) => v > 0); if (primero > 0) d = d.slice(primero);
-  $("anio").textContent = d[d.length - 1][0].slice(0, 4);
-  const mesActual = partes(Date.now()).fecha.slice(0, 7);
-  const iParcial = d.findIndex(([f]) => f.slice(0, 7) === mesActual);
-  const pr = D.proyeccion_mes;
-  barras($("ch-mes"), d.map(([f]) => MES3[+f.slice(5, 7) - 1]), d.map(([, v]) => v / 1000), {
-    parcial: iParcial >= 0 ? iParcial : null,
-    titulo: (i) => `${MESES[+d[i][0].slice(5, 7) - 1]} ${d[i][0].slice(0, 4)}${i === iParcial ? " · en curso" : ""}`,
-    valor: (v, i) => `${fmt(v, 2)} MWh` + (i === iParcial && pr && pr.kwh_proyectado ? ` (proyección ${fmt(pr.kwh_proyectado / 1000, 2)} MWh)` : ""),
-    eje: (v) => `${f0.format(v)} MWh`,
-  }, B);
-  tabla($("tb-mes"), ["Mes", "Energía"], d.map(([f, v], i) => [`${MESES[+f.slice(5, 7) - 1]} ${f.slice(0, 4)}${i === iParcial ? " (en curso)" : ""}`, `${fmt(v, 1)} kWh`]));
-}
-
-function renderFases(B) {
-  let d = D.energia_por_fase_mes || []; if (!d.length) return;
-  const primero = d.findIndex((r) => r[1] || r[2] || r[3]); if (primero > 0) d = d.slice(primero);
-  const cols = { R: css("--s-r"), S: css("--s-s"), T: css("--s-t") };
-  const lg = $("lg-fase"); lg.replaceChildren();
-  for (const f of "RST") { const s = el("span"); const k = el("span", "key"); k.style.background = cols[f]; s.append(k, `Fase ${f}`); lg.appendChild(s); }
-  charts.push(new Chart($("ch-fase"), {
-    type: "bar",
-    data: { labels: d.map((r) => MES3[+r[0].slice(5, 7) - 1]),
-      datasets: ["R", "S", "T"].map((f, j) => ({ label: `Fase ${f}`, data: d.map((r) => r[j + 1]), backgroundColor: cols[f],
-        borderRadius: 4, borderSkipped: "start", maxBarThickness: 18, categoryPercentage: 0.72, barPercentage: 0.88 })) },
-    options: {
-      animation: false, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
-      plugins: { legend: { display: false },
-        tooltip: { ...B.tooltip, boxWidth: 12, boxHeight: 2, callbacks: {
-          title: (it) => `${MESES[+d[it[0].dataIndex][0].slice(5, 7) - 1]} ${d[it[0].dataIndex][0].slice(0, 4)}`,
-          label: (it) => `${fmt(it.parsed.y, 0)} kWh  ${it.dataset.label}`,
-          labelColor: (it) => ({ borderColor: it.dataset.backgroundColor, backgroundColor: it.dataset.backgroundColor }) } } },
-      scales: {
-        x: { grid: { display: false }, border: { color: B.axis } },
-        y: { grid: { color: B.grid, drawTicks: false }, border: { display: false }, ticks: { padding: 8, callback: (v) => `${f0.format(v)}` },
-          title: { display: true, text: "kWh", color: B.ink2 } },
-      },
-    },
-  }));
-  tabla($("tb-fase"), ["Mes", "Fase R", "Fase S", "Fase T", "Total"], d.map((r) => [`${MESES[+r[0].slice(5, 7) - 1]} ${r[0].slice(0, 4)}`, ...[1, 2, 3].map((j) => `${fmt(r[j], 1)} kWh`), `${fmt(r[1] + r[2] + r[3], 1)} kWh`]));
-  const neg = d.filter((r) => r[1] < 0 || r[2] < 0 || r[3] < 0);
-  $("nota-fase").textContent = neg.length
-    ? `Hay energía negativa en ${neg.map((r) => MESES[+r[0].slice(5, 7) - 1]).join(", ")}: en un medidor de consumo suele indicar un TI invertido o cruzado en ese período.`
-    : "";
-}
-
-function renderTodo() {
-  charts.splice(0).forEach((c) => c.destroy());
-  _serie = null;
-  const B = base();
-  renderEncabezado(); renderTiempoReal(); renderKPIs(); renderPotencia(B); renderHeat(); renderDiaria(B); renderMensual(B); renderFases(B);
-  const av = D.avisos || []; $("avisos").textContent = av.length ? `Avisos de la última corrida: ${av.length}` : "";
-}
-
-async function iniciar() {
-  try {
-    if (window.__DATA__) D = window.__DATA__;   // vista previa con datos embebidos
-    else {
-      const r = await fetch(DATA_URL + "?t=" + Date.now(), { cache: "no-store" });
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      D = await r.json();
+  <style>
+    html { font-family: 'Inter', system-ui, sans-serif; scroll-behavior: smooth; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    /* Tooltips accesibles */
+    .tooltip-box { display: none; }
+    .tooltip-trigger:hover .tooltip-box,
+    .tooltip-trigger:focus-within .tooltip-box { display: block; }
+    /* Scrollbars sutiles */
+    .custom-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #F1F5F9; border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    .hdr-grad { background: linear-gradient(90deg, #0F172A 0%, #1E3A8A 100%); }
+    /* Impresión / PDF limpia */
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #FFFFFF !important; color: #0F172A !important; }
+      header { position: static !important; background: #0F172A !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .print-break-avoid { break-inside: avoid; page-break-inside: avoid; }
+      .tab-panel { display: block !important; margin-bottom: 24px; }
+      canvas { max-width: 100% !important; height: auto !important; }
     }
-    TZ = D.zona_horaria || TZ;
-    renderTodo();
-    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderTodo);
-  } catch (e) {
-    const box = el("div", "error");
-    box.append(el("b", null, "No se pudo leer data.json. "), `(${e.message}). Si abriste el archivo con doble clic, servilo desde GitHub Pages o con "python -m http.server".`);
-    $("app").replaceChildren(box);
-    $("ruta").textContent = "";
-  }
-}
-iniciar();
-</script>
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- BARRA SUPERIOR FIJA (EJECUTIVA)                                       -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 hdr-grad text-white shadow-lg">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Marca y título -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0" aria-hidden="true">
+          <i data-lucide="zap" class="w-6 h-6 text-amber-300"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight truncate">Argenplug Energy Studio v3.0</h1>
+          <p id="hdrSub" class="text-xs text-blue-100/90 truncate">Monitoreo en línea · datos automáticos de Powermate</p>
+        </div>
+      </div>
+
+      <!-- Estado y exportaciones -->
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <span id="statusChip" class="inline-flex items-center gap-1.5 bg-white/10 border border-white/20 rounded-xl px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap">
+          <span class="w-2 h-2 rounded-full bg-slate-300"></span> Cargando…
+        </span>
+
+        <div id="exportBar" class="hidden flex-wrap items-center gap-1.5 border-l border-white/20 pl-2">
+          <button id="btnExportCSV" type="button" title="Descargar CSV cada 5 min (45 columnas) para Power BI"
+            class="inline-flex items-center gap-1 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-2.5 py-2 rounded-xl border border-white/15 transition">
+            <i data-lucide="database" class="w-3.5 h-3.5"></i>
+            <span class="hidden md:inline">CSV Power BI</span>
+          </button>
+          <button id="btnExportExcel" type="button" title="Descargar libro Excel completo con 7 hojas"
+            class="inline-flex items-center gap-1 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-2.5 py-2 rounded-xl border border-white/15 transition">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+            <span class="hidden md:inline">Excel (.xlsx)</span>
+          </button>
+          <button id="btnExportJSONTop" type="button" title="Descargar JSON Tarifario v2.0 activo"
+            class="inline-flex items-center gap-1 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-2.5 py-2 rounded-xl border border-white/15 transition">
+            <i data-lucide="file-json" class="w-3.5 h-3.5"></i>
+            <span class="hidden md:inline">JSON Tarifa</span>
+          </button>
+          <button id="btnPrintPDF" type="button" title="Imprimir o guardar como PDF"
+            class="inline-flex items-center gap-1 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-2.5 py-2 rounded-xl border border-white/15 transition">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span class="hidden md:inline">PDF</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navegación de 3 Pestañas Principales -->
+    <nav class="bg-slate-900/50 border-t border-white/10 no-print" aria-label="Secciones principales">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 flex overflow-x-auto custom-scroll gap-1 py-1.5" role="tablist">
+        <button role="tab" id="tab-dashboard" aria-controls="panel-dashboard" aria-selected="true" data-tab="dashboard"
+          class="tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-white text-slate-900 shadow">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>1. Dashboard KPIs y Gráficos</span>
+        </button>
+        <button role="tab" id="tab-simulador" aria-controls="panel-simulador" aria-selected="false" data-tab="simulador"
+          class="tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition text-blue-100 hover:bg-white/10">
+          <i data-lucide="receipt" class="w-4 h-4"></i>
+          <span>2. Simulador de Factura (Universal v2.0)</span>
+        </button>
+        <button role="tab" id="tab-tablas" aria-controls="panel-tablas" aria-selected="false" data-tab="tablas"
+          class="tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition text-blue-100 hover:bg-white/10">
+          <i data-lucide="table-2" class="w-4 h-4"></i>
+          <span>3. Tablas Detalladas y Calidad</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Toast de notificaciones -->
+  <div id="toastContainer" aria-live="polite" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none no-print"></div>
+
+  <!-- ===================================================================== -->
+  <!-- CONTENIDO PRINCIPAL                                                   -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- Carga inicial / error -->
+    <section id="loadingScreen" class="bg-white border border-slate-200 rounded-2xl shadow-sm p-8 sm:p-10 mb-6 text-center">
+      <div id="loadingSpinner" class="w-8 h-8 border-[3px] border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+      <p id="loadingMsg" class="text-sm font-semibold text-slate-700">Cargando mediciones de Powermate…</p>
+    </section>
+
+    <!-- Período (filtra todas las pestañas) y estado del medidor -->
+    <section id="periodBar" class="hidden bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-sm mb-6 flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 mr-1 inline-flex items-center gap-1.5">
+          <i data-lucide="calendar-range" class="w-4 h-4 text-blue-700"></i> Período
+        </span>
+        <div id="periodButtons" class="no-print inline-flex bg-slate-100 border border-slate-200 rounded-xl p-1 gap-1" role="group" aria-label="Período a analizar">
+          <button type="button" data-days="1" class="period-btn text-xs font-semibold px-3 py-1.5 rounded-lg transition">Último día</button>
+          <button type="button" data-days="7" class="period-btn text-xs font-semibold px-3 py-1.5 rounded-lg transition">Últimos 7 días</button>
+          <button type="button" data-days="30" class="period-btn text-xs font-semibold px-3 py-1.5 rounded-lg transition">Últimos 30 días</button>
+        </div>
+        <span id="periodAvail" class="text-xs text-slate-500"></span>
+      </div>
+      <div id="liveInfo" class="flex flex-wrap items-center gap-2 text-xs"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PESTAÑA 1: DASHBOARD KPIs Y GRÁFICOS                                -->
+    <!-- =================================================================== -->
+    <section id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" class="tab-panel hidden space-y-6">
+      <!-- Franja de Tarifa Activa y Período -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="dashDeviceTitle" class="text-lg sm:text-xl font-extrabold text-blue-900">—</h2>
+            <span id="dashCoverageBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800"></span>
+          </div>
+          <p id="dashPeriodInfo" class="text-xs text-slate-500"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div id="dashTariffStrip" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 flex flex-wrap items-center gap-x-4 gap-y-1"></div>
+          <button type="button" onclick="switchTab('simulador')"
+            class="no-print inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-semibold px-3 py-2 rounded-xl transition">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+            <span>Editar Tarifa</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 5 Tarjetas KPI Principales con Tooltips -->
+      <div id="kpiCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
+
+      <!-- Semáforo de Alertas + Plan de Acción Técnico -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 print-break-avoid">
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i>
+            Semáforo de Alertas Eléctricas y Tarifarias
+          </h3>
+          <div id="alertsList" class="space-y-2.5"></div>
+        </div>
+        <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col">
+          <h3 class="text-sm sm:text-base font-bold text-blue-900 mb-3 flex items-center gap-2">
+            <i data-lucide="clipboard-check" class="w-4 h-4 text-blue-600"></i>
+            Plan de Acción Técnico Cuantificado
+          </h3>
+          <ol id="recsList" class="space-y-3 text-xs sm:text-sm text-slate-700 list-decimal pl-5 flex-1"></ol>
+        </div>
+      </div>
+
+      <!-- PANEL 1: Perfil Horario + Consumo Diario -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm print-break-avoid">
+        <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-4 border-l-4 border-blue-700 pl-3">
+          1. Perfil Horario Promedio (00–23 h) y Consumo Diario Medido
+        </h3>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="relative h-72 sm:h-80"><canvas id="chartHourlyProfile"></canvas></div>
+          <div class="relative h-72 sm:h-80"><canvas id="chartDailyKwh"></canvas></div>
+        </div>
+      </div>
+
+      <!-- PANEL 2: Picos de Potencia (5 min vs 15 min) y Máximos por Fase -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm print-break-avoid space-y-6">
+        <h3 class="text-sm sm:text-base font-bold text-slate-900 border-l-4 border-blue-700 pl-3">
+          2. Demanda y Picos de Potencia (5 min Instantáneo vs. Bloque Fijo 15 min)
+        </h3>
+        <div class="relative h-72 sm:h-80"><canvas id="chartDemandSeries"></canvas></div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="relative h-72"><canvas id="chartDailyPeaks"></canvas></div>
+          <div class="relative h-72"><canvas id="chartDailyPhasePeaks"></canvas></div>
+        </div>
+      </div>
+
+      <!-- PANEL 3: Potencia Activa por Fase (Serie Completa + Zoom 5 a 5 min) -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm print-break-avoid space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 border-l-4 border-blue-700 pl-3">
+            3. Potencia Activa por Fase (R, S, T) — Serie Completa y Zoom 5 a 5 min
+          </h3>
+          <div class="flex items-center gap-2 no-print">
+            <label for="zoomDaySelect" class="text-xs font-semibold text-slate-600">Día para Zoom 5 min:</label>
+            <select id="zoomDaySelect" class="text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+        </div>
+        <div class="relative h-72 sm:h-80"><canvas id="chartPhaseSeries"></canvas></div>
+        <div class="relative h-72 sm:h-80"><canvas id="chartPhaseZoom"></canvas></div>
+      </div>
+
+      <!-- PANEL 4: Corriente Horaria, Factor de Potencia y Calidad de Tensión -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm print-break-avoid">
+        <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-4 border-l-4 border-blue-700 pl-3">
+          4. Corriente por Fase, Factor de Potencia (cos φ vs Real) y Calidad de Tensión
+        </h3>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="relative h-72"><canvas id="chartHourlyCurrent"></canvas></div>
+          <div class="relative h-72"><canvas id="chartHourlyPF"></canvas></div>
+          <div class="relative h-72"><canvas id="chartVoltageQuality"></canvas></div>
+        </div>
+      </div>
+
+      <!-- PANEL 5: Histórico Mensual (Powermate) -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm print-break-avoid">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 border-l-4 border-blue-700 pl-3">
+            5. Histórico Mensual (Powermate) — Energía Total y por Fase
+          </h3>
+          <span id="forecastBadge" class="hidden text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200 rounded-full px-3 py-1"></span>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="relative h-72"><canvas id="chartMonthlyKwh"></canvas></div>
+          <div class="relative h-72"><canvas id="chartMonthlyPhases"></canvas></div>
+        </div>
+        <p id="monthlyNote" class="text-xs text-slate-500 mt-3"></p>
+      </div>
+
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PESTAÑA 2: SIMULADOR DE FACTURA UNIVERSAL (v2.0)                    -->
+    <!-- =================================================================== -->
+    <section id="panel-simulador" role="tabpanel" aria-labelledby="tab-simulador" class="tab-panel hidden space-y-6">
+      <!-- Barra de Presets Reales y Acciones JSON -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Simulador Tarifario Universal (Esquema JSON v2.0)</h2>
+            <p class="text-xs text-slate-500">Cualquier cambio recalcula al instante la factura proyectada (30 días), los KPIs y las alertas.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <label for="jsonImportInput" class="cursor-pointer inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold px-3 py-2 rounded-xl border border-slate-300 transition">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>Importar JSON v2.0</span>
+              <input id="jsonImportInput" type="file" accept=".json" class="sr-only" />
+            </label>
+            <button id="btnExportJSONSim" type="button" class="inline-flex items-center gap-1.5 bg-blue-700 hover:bg-blue-600 text-white text-xs font-semibold px-3 py-2 rounded-xl shadow-sm transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Descargar JSON v2.0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 5 Presets Reales -->
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Presets Tarifarios Reales (1 clic):</p>
+          <div id="presetButtons" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Switch Modo Submedidor -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-xl p-3">
+          <div class="flex items-center gap-2.5">
+            <input id="chkSubmedidor" type="checkbox" class="w-4 h-4 accent-blue-700 rounded cursor-pointer" />
+            <label for="chkSubmedidor" class="text-xs sm:text-sm font-semibold text-slate-800 cursor-pointer">
+              Modo Submedidor (Potencia Contratada = 0 kW → imputa automáticamente el Pico 15m propio de este medidor)
+            </label>
+          </div>
+          <span class="text-xs text-amber-800 font-medium">Ideal para medir sectores internos</span>
+        </div>
+      </div>
+
+      <!-- Formulario Editable (Izquierda) + Vista Tipo Factura Oficial (Derecha) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Columna Izquierda: Parámetros -->
+        <div class="lg:col-span-7 space-y-5">
+          <!-- Perfil -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <h3 class="text-sm font-bold text-blue-900 mb-3">Perfil Tarifario y Moneda</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1" for="simDistribuidora">Distribuidora</label>
+                <input id="simDistribuidora" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1" for="simCategoria">Categoría Tarifaria</label>
+                <input id="simCategoria" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1" for="simMoneda">Moneda Base</label>
+                <select id="simMoneda" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                  <option value="ARS">ARS (Pesos Argentinos)</option>
+                  <option value="USD">USD (Dólares)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1" for="simTipoCambio">Tipo de Cambio Referencial (ARS/USD)</label>
+                <input id="simTipoCambio" type="number" step="0.01" class="w-full rounded-xl border border-slate-300 px-3 py-2 tabular-nums focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Energía y Cargo Fijo -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <h3 class="text-sm font-bold text-blue-900 mb-3">Energía Activa y Cargo Fijo Gravado</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1" for="simModoEnergia">Modo Energía</label>
+                <select id="simModoEnergia" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                  <option value="bandas_horarias">Bandas Horarias (Punta / Resto / Valle - T3)</option>
+                  <option value="plana">Tarifa Plana Única (T1 / T2)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1" for="simCargoFijo">Cargo Fijo Mensual Gravado</label>
+                <input id="simCargoFijo" type="number" step="0.01" class="w-full rounded-xl border border-slate-300 px-3 py-2 tabular-nums focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              </div>
+              <div id="wrapTarifaPlana" class="sm:col-span-2 hidden">
+                <label class="block font-semibold text-slate-600 mb-1" for="simTarifaPlana">Tarifa Energía Plana ($/kWh)</label>
+                <input id="simTarifaPlana" type="number" step="0.0001" class="w-full rounded-xl border border-slate-300 px-3 py-2 tabular-nums focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              </div>
+              <div id="wrapTarifasBandas" class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1" for="simTarifaPunta">Punta / Pico ($/kWh)</label>
+                  <input id="simTarifaPunta" type="number" step="0.0001" class="w-full rounded-xl border border-slate-300 px-3 py-2 tabular-nums focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1" for="simTarifaResto">Resto / F. Pico ($/kWh)</label>
+                  <input id="simTarifaResto" type="number" step="0.0001" class="w-full rounded-xl border border-slate-300 px-3 py-2 tabular-nums focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1" for="simTarifaValle">Valle ($/kWh)</label>
+                  <input id="simTarifaValle" type="number" step="0.0001" class="w-full rounded-xl border border-slate-300 px-3 py-2 tabular-nums focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Potencia -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <h3 class="text-sm font-bold text-blue-900 mb-3">Cargos por Potencia y Excesos</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="sm:col-span-2">
+                <label class="block font-semibold text-slate-600 mb-1" for="simModoPotencia">Modo Potencia</label>
+                <select id="simModoPotencia" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                  <option value="contratada_y_adquirida">Contratada + Adquirida (T3 Edenor / Edesur / Coop PBA)</option>
+                  <option value="pico_y_fuera_pico">Capacidad en Pico + Fuera de Pico (T3 Especial)</option>
+                  <option value="contratada_unica">Potencia Contratada Única (T2)</option>
+                  <option value="ninguna">Sin Cargo de Potencia (T1)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1" for="simPotContratada">Potencia Contratada (kW) [0 = Auto]</label>
+                <input id="simPotContratada" type="number" step="0.1" class="w-full rounded-xl border border-slate-300 px-3 py-2 tabular-nums focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1" for="simCargoPotContr">Cargo Potencia Contratada ($/kW-mes)</label>
+                <input id="simCargoPotContr" type="number" step="0.01" class="w-full rounded-xl border border-slate-300 px-3 py-2 tabular-nums focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1" for="simCargoPotAdq">Cargo Potencia Adquirida ($/kW-mes)</label>
+                <input id="simCargoPotAdq" type="number" step="0.01" class="w-full rounded-xl border border-slate-300 px-3 py-2 tabular-nums focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1" for="simRecargoExc">Recargo Exceso ≤50% (%) / >50% (%)</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="simRecargoExc" type="number" step="1" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 tabular-nums" title="Recargo exceso <= 50%" />
+                  <input id="simRecargoExc50" type="number" step="1" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 tabular-nums" title="Recargo exceso > 50%" />
+                </div>
+              </div>
+              <div id="wrapPotPicoFP" class="sm:col-span-2 hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1" for="simCargoPotPico">Cargo Potencia Pico ($/kW-mes)</label>
+                  <input id="simCargoPotPico" type="number" step="0.01" class="w-full rounded-xl border border-slate-300 px-3 py-2 tabular-nums" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1" for="simCargoPotFPico">Cargo Potencia Fuera de Pico ($/kW-mes)</label>
+                  <input id="simCargoPotFPico" type="number" step="0.01" class="w-full rounded-xl border border-slate-300 px-3 py-2 tabular-nums" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Energía Reactiva -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <h3 class="text-sm font-bold text-blue-900 mb-3">Energía Reactiva / Penalidad por Bajo Factor de Potencia</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="sm:col-span-2">
+                <label class="block font-semibold text-slate-600 mb-1" for="simModoReactiva">Modo Reactiva</label>
+                <select id="simModoReactiva" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                  <option value="kvarh_excedente">$/kVArh Excedente sobre tg φ (ENRE / OCEBA / PBA)</option>
+                  <option value="porcentaje_sobre_subtotal">Recargo % sobre Energía+Potencia si cos φ &lt; umbral</option>
+                  <option value="ninguno">Sin penalidad por reactiva</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1" for="simUmbralCos">Umbral cos φ</label>
+                <input id="simUmbralCos" type="number" step="0.01" min="0.5" max="0.99" class="w-full rounded-xl border border-slate-300 px-3 py-2 tabular-nums" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1" for="simUmbralTg">Umbral tg φ (ej. 0.33 o 0.329)</label>
+                <input id="simUmbralTg" type="number" step="0.001" class="w-full rounded-xl border border-slate-300 px-3 py-2 tabular-nums" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1" for="simTarifaKvarh">Tarifa kVArh Excedente ($/kVArh)</label>
+                <input id="simTarifaKvarh" type="number" step="0.0001" class="w-full rounded-xl border border-slate-300 px-3 py-2 tabular-nums" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1" for="simRecargoFP">Recargo Bajo FP (%)</label>
+                <input id="simRecargoFP" type="number" step="0.1" class="w-full rounded-xl border border-slate-300 px-3 py-2 tabular-nums" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Impuestos Porcentuales Dinámicos -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-blue-900">Impuestos Porcentuales sobre Subtotal Neto</h3>
+              <button id="btnAddTax" type="button" class="text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-800 px-2.5 py-1.5 rounded-lg border border-blue-200">
+                + Agregar Impuesto
+              </button>
+            </div>
+            <div id="taxesList" class="space-y-2"></div>
+          </div>
+
+          <!-- Cargos Fijos No Gravados Dinámicos -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-blue-900">Otros Cargos Fijos No Gravados (ej. Alumbrado Público)</h3>
+              <button id="btnAddNoGrav" type="button" class="text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-800 px-2.5 py-1.5 rounded-lg border border-blue-200">
+                + Agregar Cargo Fijo
+              </button>
+            </div>
+            <div id="noGravList" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- Columna Derecha: Vista Tipo Factura Oficial -->
+        <div class="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
+          <div class="bg-white border border-slate-200 rounded-2xl shadow-md overflow-hidden">
+            <div class="bg-slate-900 text-white p-4">
+              <div class="flex items-center justify-between">
+                <span class="text-xs uppercase tracking-wider font-bold text-blue-200">Proyección Mensual (30 días norm.)</span>
+                <span id="billBadgeCat" class="text-xs font-bold bg-blue-600 px-2.5 py-0.5 rounded-full"></span>
+              </div>
+              <h3 id="billDistName" class="text-base font-extrabold mt-1"></h3>
+              <p id="billDeviceSub" class="text-xs text-slate-300 mt-0.5"></p>
+            </div>
+            <div id="billBody" class="p-4">
+              <p class="text-xs text-slate-500 text-center py-8">Cargando mediciones para proyectar la factura…</p>
+            </div>
+          </div>
+
+          <!-- Tarjeta Verde Ahorro FP -->
+          <div id="billSavingsCard" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4 shadow-sm">
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="piggy-bank" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Ahorro mensual al corregir Factor de Potencia</p>
+                <p id="billSavingsAmount" class="text-xl font-extrabold text-emerald-900 tabular-nums mt-0.5"></p>
+                <p id="billSavingsSub" class="text-xs text-emerald-700 mt-1"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PESTAÑA 3: TABLAS DETALLADAS Y CALIDAD                              -->
+    <!-- =================================================================== -->
+    <section id="panel-tablas" role="tabpanel" aria-labelledby="tab-tablas" class="tab-panel hidden space-y-6">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-3 border-l-4 border-blue-700 pl-3">Análisis por Fase (R, S, T)</h3>
+        <div id="tblFasesWrap" class="overflow-x-auto custom-scroll"></div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-3 border-l-4 border-blue-700 pl-3">Regímenes Operativos y Desbalance NEMA</h3>
+        <div id="tblRegimenesWrap" class="overflow-x-auto custom-scroll"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-3 border-l-4 border-blue-700 pl-3">Distribución por Banda Horaria (Cruda vs. Normalizada 24 h)</h3>
+          <div id="tblBandasWrap" class="overflow-x-auto custom-scroll"></div>
+        </div>
+        <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-3 border-l-4 border-blue-700 pl-3">Registro de Cortes de Telemetría (&gt; 15 min)</h3>
+          <div id="tblCortesWrap" class="overflow-x-auto custom-scroll"></div>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-3 border-l-4 border-blue-700 pl-3">Resumen y Picos Diarios</h3>
+        <div id="tblDiarioWrap" class="overflow-x-auto custom-scroll"></div>
+      </div>
+    </section>
+
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 mt-auto">
+    Argenplug Energy Studio v3.0 · Datos automáticos de Powermate (Powermeter), actualización cada hora · Esquema Tarifario Universal v2.0 · Integración Δt real (cortes &gt; 15 min excluidos)
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MOTOR JAVASCRIPT COMPLETO                                             -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // CONSTANTES, COLUMNAS REQUERIDAS Y PRESETS TARIFARIOS REALES (v2.0)
+    // =========================================================================
+    const REQUIRED_COLS = [
+      "DISPOSITIVO",
+      "timestamp_LOCAL",
+      "timestamp_UTC",
+      "Potencia Activa Total [W]",
+      "Potencia Reactiva Total [VAr]",
+      "Potencia Activa Por Fase (P_R) [W]",
+      "Potencia Activa Por Fase (P_S) [W]",
+      "Potencia Activa Por Fase (P_T) [W]",
+      "Potencia Reactiva Por Fase (Q_R) [VAr]",
+      "Potencia Reactiva Por Fase (Q_S) [VAr]",
+      "Potencia Reactiva Por Fase (Q_T) [VAr]",
+      "Tension Por Fase (V_R) [V]",
+      "Tension Por Fase (V_S) [V]",
+      "Tension Por Fase (V_T) [V]",
+      "Corriente Por Fase (I_R) [A]",
+      "Corriente Por Fase (I_S) [A]",
+      "Corriente Por Fase (I_T) [A]"
+    ];
+
+    const MAX_VALID_GAP_SEC = 900.0;
+    const V_LOW_5 = 209.0, V_HIGH_5 = 231.0;
+    const V_LOW_8 = 202.4, V_HIGH_8 = 237.6;
+    const DIAS_ES = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+
+    const PRESETS = [
+      {
+        id: "edenor_t3bt",
+        label: "Edenor T3BT (Real 10/2026)",
+        schema: {
+          esquema_version: "2.0",
+          perfil: {
+            distribuidora: "Edenor S.A.",
+            jurisdiccion: "AMBA (ENRE) — Gral. San Martín, PBA",
+            categoria_tarifaria: "T3BT",
+            condicion_iva: "Responsable Inscripto c/ Percepción",
+            periodo_referencia: "10/2026 (cuadro vigente 01/10/2026)",
+            moneda: "ARS",
+            tipo_cambio_referencial: 1200.0
+          },
+          cargos_fijos: {
+            cargo_fijo_mensual: 193678.92,
+            otros_cargos_fijos_no_gravados: [
+              { nombre: "Tasa Municipal Alumbrado Público (Gral. San Martín)", importe: 26675.0 }
+            ]
+          },
+          energia: {
+            modo: "bandas_horarias",
+            tarifa_plana_kwh: 0.0,
+            tarifa_punta_kwh: 145.007,
+            tarifa_resto_kwh: 140.567,
+            tarifa_valle_kwh: 139.514,
+            horarios: { punta: [18, 23], valle: [23, 5], resto: [5, 18] }
+          },
+          potencia: {
+            modo: "contratada_y_adquirida",
+            potencia_contratada_kw: 72.0,
+            potencia_contratada_pico_kw: 0.0,
+            potencia_contratada_fuera_pico_kw: 0.0,
+            cargo_potencia_contratada_kw: 20419.14,
+            cargo_potencia_adquirida_kw: 11240.96,
+            cargo_potencia_pico_kw: 0.0,
+            cargo_potencia_fuera_pico_kw: 0.0,
+            recargo_exceso_potencia_pct: 50.0,
+            recargo_exceso_mayor_50pct: 100.0
+          },
+          reactiva: {
+            modo: "kvarh_excedente",
+            umbral_cos_phi: 0.95,
+            umbral_tg_phi: 0.33,
+            tarifa_kvarh_excedente: 30.4377,
+            recargo_fp_pct: 0.0
+          },
+          impuestos_porcentuales_sobre_subtotal: [
+            { nombre: "IVA 27% Responsable Inscripto", porcentaje: 27.0 },
+            { nombre: "Percepción IVA RG 2408/08", porcentaje: 3.0 },
+            { nombre: "Contribución Municipal Art. 34 (PBA)", porcentaje: 6.424 },
+            { nombre: "Decreto-Ley 7.290/67", porcentaje: 1.0 },
+            { nombre: "Contribución Provincial Art. 34", porcentaje: 0.001 }
+          ]
+        }
+      },
+      {
+        id: "escobar_t3bt",
+        label: "Coop. Escobar Norte T3BT (Real 08/2026)",
+        schema: {
+          esquema_version: "2.0",
+          perfil: {
+            distribuidora: "Cooperativa Escobar Norte",
+            jurisdiccion: "PBA (OCEBA)",
+            categoria_tarifaria: "T3BT",
+            condicion_iva: "Responsable Inscripto",
+            periodo_referencia: "08/2026 (cuadro vigente agosto 2026)",
+            moneda: "ARS",
+            tipo_cambio_referencial: 1200.0
+          },
+          cargos_fijos: {
+            cargo_fijo_mensual: 185683.99,
+            otros_cargos_fijos_no_gravados: [
+              { nombre: "Alumbrado Público Municipal", importe: 76005.93 }
+            ]
+          },
+          energia: {
+            modo: "bandas_horarias",
+            tarifa_plana_kwh: 0.0,
+            tarifa_punta_kwh: 129.426,
+            tarifa_resto_kwh: 126.377,
+            tarifa_valle_kwh: 126.019,
+            horarios: { punta: [18, 23], valle: [23, 5], resto: [5, 18] }
+          },
+          potencia: {
+            modo: "contratada_y_adquirida",
+            potencia_contratada_kw: 200.0,
+            potencia_contratada_pico_kw: 0.0,
+            potencia_contratada_fuera_pico_kw: 0.0,
+            cargo_potencia_contratada_kw: 19611.69,
+            cargo_potencia_adquirida_kw: 11151.92,
+            cargo_potencia_pico_kw: 0.0,
+            cargo_potencia_fuera_pico_kw: 0.0,
+            recargo_exceso_potencia_pct: 50.0,
+            recargo_exceso_mayor_50pct: 100.0
+          },
+          reactiva: {
+            modo: "kvarh_excedente",
+            umbral_cos_phi: 0.95,
+            umbral_tg_phi: 0.329,
+            tarifa_kvarh_excedente: 29.4231,
+            recargo_fp_pct: 0.0
+          },
+          impuestos_porcentuales_sobre_subtotal: [
+            { nombre: "IVA 27% R.I.", porcentaje: 27.0 },
+            { nombre: "Ley 11.969 art 72 ter (Contr. Mun.)", porcentaje: 6.0 },
+            { nombre: "Ley 11.769 (FPCT)", porcentaje: 3.5 },
+            { nombre: "Ley Prov. 7.290", porcentaje: 1.0 },
+            { nombre: "Ley 11.969 art 72 bis", porcentaje: 0.001 }
+          ]
+        }
+      },
+      {
+        id: "edesur_t3mt",
+        label: "Edesur T3MT (Real 02/2026)",
+        schema: {
+          esquema_version: "2.0",
+          perfil: {
+            distribuidora: "Edesur S.A.",
+            jurisdiccion: "AMBA (ENRE) — CABA",
+            categoria_tarifaria: "T3MT",
+            condicion_iva: "Responsable Inscripto c/ Percepción",
+            periodo_referencia: "02/2026 (cuadro vigente 01/02/2026)",
+            moneda: "ARS",
+            tipo_cambio_referencial: 1200.0
+          },
+          cargos_fijos: {
+            cargo_fijo_mensual: 167078.11,
+            otros_cargos_fijos_no_gravados: []
+          },
+          energia: {
+            modo: "bandas_horarias",
+            tarifa_plana_kwh: 0.0,
+            tarifa_punta_kwh: 76.767,
+            tarifa_resto_kwh: 75.155,
+            tarifa_valle_kwh: 74.335,
+            horarios: { punta: [18, 23], valle: [23, 5], resto: [5, 18] }
+          },
+          potencia: {
+            modo: "contratada_y_adquirida",
+            potencia_contratada_kw: 700.0,
+            potencia_contratada_pico_kw: 0.0,
+            potencia_contratada_fuera_pico_kw: 0.0,
+            cargo_potencia_contratada_kw: 4988.75,
+            cargo_potencia_adquirida_kw: 9289.90,
+            cargo_potencia_pico_kw: 0.0,
+            cargo_potencia_fuera_pico_kw: 0.0,
+            recargo_exceso_potencia_pct: 50.0,
+            recargo_exceso_mayor_50pct: 100.0
+          },
+          reactiva: {
+            modo: "kvarh_excedente",
+            umbral_cos_phi: 0.95,
+            umbral_tg_phi: 0.33,
+            tarifa_kvarh_excedente: 30.4377,
+            recargo_fp_pct: 0.0
+          },
+          impuestos_porcentuales_sobre_subtotal: [
+            { nombre: "IVA 27% R.I.", porcentaje: 27.0 },
+            { nombre: "Percepción IVA RG 2408/08", porcentaje: 3.0 },
+            { nombre: "Contribución Art. 34 CABA", porcentaje: 6.383 }
+          ]
+        }
+      },
+      {
+        id: "edesur_t3bt",
+        label: "Edesur T3BT (Referencial)",
+        schema: {
+          esquema_version: "2.0",
+          perfil: {
+            distribuidora: "Edesur S.A.",
+            jurisdiccion: "AMBA (ENRE) — CABA / GBA Sur",
+            categoria_tarifaria: "T3BT",
+            condicion_iva: "Responsable Inscripto",
+            periodo_referencia: "Referencial",
+            moneda: "ARS",
+            tipo_cambio_referencial: 1200.0
+          },
+          cargos_fijos: { cargo_fijo_mensual: 170000.0, otros_cargos_fijos_no_gravados: [] },
+          energia: {
+            modo: "bandas_horarias",
+            tarifa_plana_kwh: 0.0,
+            tarifa_punta_kwh: 140.0,
+            tarifa_resto_kwh: 130.0,
+            tarifa_valle_kwh: 120.0,
+            horarios: { punta: [18, 23], valle: [23, 5], resto: [5, 18] }
+          },
+          potencia: {
+            modo: "contratada_y_adquirida",
+            potencia_contratada_kw: 70.0,
+            potencia_contratada_pico_kw: 0.0,
+            potencia_contratada_fuera_pico_kw: 0.0,
+            cargo_potencia_contratada_kw: 20400.0,
+            cargo_potencia_adquirida_kw: 11200.0,
+            cargo_potencia_pico_kw: 0.0,
+            cargo_potencia_fuera_pico_kw: 0.0,
+            recargo_exceso_potencia_pct: 50.0,
+            recargo_exceso_mayor_50pct: 100.0
+          },
+          reactiva: {
+            modo: "kvarh_excedente",
+            umbral_cos_phi: 0.95,
+            umbral_tg_phi: 0.33,
+            tarifa_kvarh_excedente: 30.4377,
+            recargo_fp_pct: 0.0
+          },
+          impuestos_porcentuales_sobre_subtotal: [
+            { nombre: "IVA 27%", porcentaje: 27.0 },
+            { nombre: "Percepción IVA 3%", porcentaje: 3.0 },
+            { nombre: "Contribución Art. 34 CABA", porcentaje: 6.383 }
+          ]
+        }
+      },
+      {
+        id: "comercial_t2",
+        label: "Tarifa Comercial T2 (10–50 kW)",
+        schema: {
+          esquema_version: "2.0",
+          perfil: {
+            distribuidora: "Tarifa Comercial T2",
+            jurisdiccion: "Argentina",
+            categoria_tarifaria: "T2 (10–50 kW)",
+            condicion_iva: "Responsable Inscripto",
+            periodo_referencia: "Referencial",
+            moneda: "ARS",
+            tipo_cambio_referencial: 1200.0
+          },
+          cargos_fijos: { cargo_fijo_mensual: 45000.0, otros_cargos_fijos_no_gravados: [] },
+          energia: {
+            modo: "plana",
+            tarifa_plana_kwh: 135.0,
+            tarifa_punta_kwh: 135.0,
+            tarifa_resto_kwh: 135.0,
+            tarifa_valle_kwh: 135.0,
+            horarios: { punta: [18, 23], valle: [23, 5], resto: [5, 18] }
+          },
+          potencia: {
+            modo: "contratada_unica",
+            potencia_contratada_kw: 0.0,
+            potencia_contratada_pico_kw: 0.0,
+            potencia_contratada_fuera_pico_kw: 0.0,
+            cargo_potencia_contratada_kw: 18500.0,
+            cargo_potencia_adquirida_kw: 0.0,
+            cargo_potencia_pico_kw: 0.0,
+            cargo_potencia_fuera_pico_kw: 0.0,
+            recargo_exceso_potencia_pct: 50.0,
+            recargo_exceso_mayor_50pct: 100.0
+          },
+          reactiva: {
+            modo: "porcentaje_sobre_subtotal",
+            umbral_cos_phi: 0.95,
+            umbral_tg_phi: 0.329,
+            tarifa_kvarh_excedente: 0.0,
+            recargo_fp_pct: 10.0
+          },
+          impuestos_porcentuales_sobre_subtotal: [
+            { nombre: "IVA 27%", porcentaje: 27.0 },
+            { nombre: "Contribución Municipal", porcentaje: 6.424 }
+          ]
+        }
+      }
+    ];
+
+    // =========================================================================
+    // ESTADO GLOBAL DE LA APLICACIÓN
+    // =========================================================================
+    const DATA_URL = "data.json";                    // resumen que arma el pipeline cada hora
+    const MED_URL = "historico/mediciones.json";     // mediciones de 5 min (P, Q, V, I por fase)
+    const HORAS_DESACTUALIZADO = 3;                  // sin actualizar hace más de esto → aviso
+    const TZ_DEF = "America/Argentina/Buenos_Aires";
+    const LS_TARIFA = "aes_tarifa_v2";               // la tarifa elegida se recuerda en este navegador
+    let TZ = TZ_DEF;
+
+    function cargarTarifaGuardada() {
+      try {
+        const raw = localStorage.getItem(LS_TARIFA);
+        if (!raw) return null;
+        const o = JSON.parse(raw);
+        return o && o.tariff && o.tariff.perfil && o.tariff.energia && o.tariff.potencia && o.tariff.reactiva ? o : null;
+      } catch (e) { return null; }
+    }
+    function guardarTarifa() {
+      try { localStorage.setItem(LS_TARIFA, JSON.stringify({ tariff: state.tariff, presetId: state.activePresetId })); } catch (e) { /* sin almacenamiento */ }
+    }
+
+    const tarifaGuardada = cargarTarifaGuardada();
+    const state = {
+      activeTab: "dashboard",
+      rawDevices: {},        // { [deviceName]: Array<RawRow> }
+      deviceNames: [],
+      activeDevice: null,
+      analysis: null,        // Resultado completo del dispositivo activo
+      allAnalyses: {},       // { [deviceName]: Analysis }
+      tariff: tarifaGuardada ? tarifaGuardada.tariff : structuredClone(PRESETS[0].schema),
+      activePresetId: tarifaGuardada ? tarifaGuardada.presetId : PRESETS[0].id,
+      charts: {},            // Instancias activas de Chart.js
+      meta: null,            // data.json
+      med: null,             // historico/mediciones.json
+      periodDays: 7
+    };
+
+    // =========================================================================
+    // UTILIDADES DE FORMATO ARGENTINO Y NOTIFICACIONES
+    // =========================================================================
+    function fmtNum(val, dec = 2) {
+      if (val === null || val === undefined || Number.isNaN(val)) return "—";
+      return Number(val).toLocaleString("es-AR", {
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+      });
+    }
+
+    function pad2(n) { return String(n).padStart(2, "0"); }
+
+    function fmtDateDMY(d) {
+      return `${pad2(d.getDate())}-${pad2(d.getMonth() + 1)}-${d.getFullYear()}`;
+    }
+
+    function fmtDateTimeDMY(d) {
+      return `${fmtDateDMY(d)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    }
+
+    function fmtDateISO(d) {
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    }
+
+    function fmtDateTimeISO(d) {
+      return `${fmtDateISO(d)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+    }
+
+    function showToast(msg, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const colors = {
+        info: "bg-slate-900 text-white border-slate-700",
+        success: "bg-emerald-700 text-white border-emerald-600",
+        warn: "bg-amber-600 text-white border-amber-500",
+        error: "bg-red-700 text-white border-red-600"
+      };
+      const el = document.createElement("div");
+      el.className = `pointer-events-auto rounded-xl border px-4 py-3 text-xs sm:text-sm font-semibold shadow-lg transition-all ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(6px)";
+        setTimeout(() => el.remove(), 250);
+      }, 4000);
+    }
+
+    function percentile(arr, p) {
+      if (!arr.length) return 0;
+      const sorted = [...arr].sort((a, b) => a - b);
+      const idx = (p / 100) * (sorted.length - 1);
+      const lo = Math.floor(idx);
+      const hi = Math.ceil(idx);
+      if (lo === hi) return sorted[lo];
+      return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
+    }
+
+    function inHourRange(hr, range) {
+      const ini = ((range[0] % 24) + 24) % 24;
+      const fin = ((range[1] % 24) + 24) % 24;
+      return ini < fin ? (hr >= ini && hr < fin) : (hr >= ini || hr < fin);
+    }
+
+    function rangeDuration(range) {
+      const ini = ((range[0] % 24) + 24) % 24;
+      const fin = ((range[1] % 24) + 24) % 24;
+      return ((fin - ini + 24) % 24) || 24;
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN POR PESTAÑAS
+    // =========================================================================
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const isActive = btn.dataset.tab === tabId;
+        btn.setAttribute("aria-selected", String(isActive));
+        if (isActive) {
+          btn.className = "tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-white text-slate-900 shadow";
+        } else {
+          btn.className = "tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition text-blue-100 hover:bg-white/10";
+        }
+      });
+
+      const hasData = !!state.analysis;
+      document.querySelectorAll(".tab-panel").forEach(panel => {
+        const match = panel.id === `panel-${tabId}`;
+        panel.classList.toggle("hidden", !(match && (hasData || tabId === "simulador")));
+      });
+
+      if (tabId === "dashboard" && hasData) {
+        // Asegurar redimensionado limpio de Chart.js al volver a la pestaña
+        Object.values(state.charts).forEach(ch => ch && ch.resize());
+      }
+    }
+
+    // =========================================================================
+    // CARGA AUTOMÁTICA DE DATOS (data.json + historico/mediciones.json)
+    // =========================================================================
+    async function fetchJSON(url) {
+      const r = await fetch(`${url}?t=${Date.now()}`, { cache: "no-store" });
+      if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+      return r.json();
+    }
+
+    function partesLocales(sec) {
+      const p = {};
+      for (const x of new Intl.DateTimeFormat("en-CA", {
+        timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", weekday: "short", hourCycle: "h23"
+      }).formatToParts(new Date(sec * 1000))) p[x.type] = x.value;
+      return p;
+    }
+
+    // Mismo formato que los Excel de Argenplug: "DD-MM-YYYY HH:MM:SS (GMT-3)"
+    function selloLocal(sec) {
+      const p = partesLocales(sec);
+      return `${p.day}-${p.month}-${p.year} ${p.hour}:${p.minute}:${p.second}`;
+    }
+
+    function fechaHoraCorta(sec) {
+      const p = partesLocales(sec);
+      const dia = { Sun: "dom", Mon: "lun", Tue: "mar", Wed: "mié", Thu: "jue", Fri: "vie", Sat: "sáb" }[p.weekday] || "";
+      return `${dia} ${p.day}/${p.month} ${p.hour}:${p.minute}`;
+    }
+
+    function hace(seg) {
+      const min = Math.max(0, Math.round(seg / 60));
+      if (min < 60) return `hace ${min} min`;
+      const h = Math.floor(min / 60), m = min % 60;
+      if (h < 48) return m ? `hace ${h} h ${m} min` : `hace ${h} h`;
+      return `hace ${Math.round(h / 24)} días`;
+    }
+
+    // Convierte el JSON columnar en filas con las mismas 17 columnas que los Excel de Argenplug,
+    // así el motor de cálculo funciona sin cambios.
+    function construirFilas(med, dias) {
+      const n = med.t.length;
+      if (!n) return [];
+      const ultimo = med.t[n - 1];
+      const desde = dias > 0 ? ultimo - dias * 86400 : -Infinity;
+      const nombre = med.dispositivo || "Medidor";
+      const filas = [];
+      for (let i = 0; i < n; i++) {
+        if (med.t[i] <= desde) continue;
+        filas.push({
+          "DISPOSITIVO": nombre,
+          "timestamp_LOCAL": selloLocal(med.t[i]),
+          "timestamp_UTC": med.t[i],
+          "Potencia Activa Total [W]": med.P[i],
+          "Potencia Reactiva Total [VAr]": med.Q[i],
+          "Potencia Activa Por Fase (P_R) [W]": med.P_R[i],
+          "Potencia Activa Por Fase (P_S) [W]": med.P_S[i],
+          "Potencia Activa Por Fase (P_T) [W]": med.P_T[i],
+          "Potencia Reactiva Por Fase (Q_R) [VAr]": med.Q_R[i],
+          "Potencia Reactiva Por Fase (Q_S) [VAr]": med.Q_S[i],
+          "Potencia Reactiva Por Fase (Q_T) [VAr]": med.Q_T[i],
+          "Tension Por Fase (V_R) [V]": med.V_R[i],
+          "Tension Por Fase (V_S) [V]": med.V_S[i],
+          "Tension Por Fase (V_T) [V]": med.V_T[i],
+          "Corriente Por Fase (I_R) [A]": med.I_R[i],
+          "Corriente Por Fase (I_S) [A]": med.I_S[i],
+          "Corriente Por Fase (I_T) [A]": med.I_T[i],
+          "_archivo_origen": "Powermate API"
+        });
+      }
+      return filas;
+    }
+
+    function aplicarPeriodo() {
+      const filas = construirFilas(state.med, state.periodDays);
+      const byDevice = {};
+      for (const r of filas) {
+        const dev = String(r["DISPOSITIVO"] ?? "Medidor").trim() || "Medidor";
+        (byDevice[dev] = byDevice[dev] || []).push(r);
+      }
+      state.rawDevices = byDevice;
+      state.deviceNames = Object.keys(byDevice);
+      state.activeDevice = state.deviceNames[0] || null;
+      document.querySelectorAll(".period-btn").forEach(b => {
+        const on = Number(b.dataset.days) === state.periodDays;
+        b.setAttribute("aria-pressed", String(on));
+        b.className = `period-btn text-xs font-semibold px-3 py-1.5 rounded-lg transition ${on ? "bg-white text-blue-900 shadow-sm" : "text-slate-600 hover:bg-white/70"}`;
+      });
+      recomputeAll();
+      switchTab(state.activeTab);
+    }
+
+    function renderEstado() {
+      const meta = state.meta || {};
+      const med = state.med;
+      const ahora = Date.now() / 1000;
+      const gen = Date.parse(meta.generado || med.generado) / 1000;
+      const desactualizado = (ahora - gen) / 3600 > HORAS_DESACTUALIZADO;
+      const online = meta.medidor ? meta.medidor.online !== false : true;
+      const rt = meta.tiempo_real;
+      const tLect = rt && rt.t ? Date.parse(rt.t) / 1000 : (med.t.length ? med.t[med.t.length - 1] : null);
+      const lecturaVieja = !online || (tLect && gen - tLect > 20 * 60);
+
+      const m = meta.medidor || {};
+      document.getElementById("hdrSub").textContent =
+        `Monitoreo en línea · ${[m.empresa, m.zona, m.nodo || med.dispositivo].filter(Boolean).join(" › ")}` +
+        (m.producto ? ` · Powermeter ${m.producto}` : "");
+
+      const chip = document.getElementById("statusChip");
+      let dot = "bg-emerald-400", txt = "Medidor en línea";
+      if (desactualizado) { dot = "bg-amber-400"; txt = "Datos desactualizados"; }
+      else if (lecturaVieja) { dot = "bg-red-400"; txt = "Medidor sin reportar"; }
+      chip.replaceChildren();
+      const d = document.createElement("span"); d.className = `w-2 h-2 rounded-full ${dot}`;
+      chip.append(d, ` ${txt} · act. ${fechaHoraCorta(gen)}`);
+
+      const live = document.getElementById("liveInfo");
+      live.replaceChildren();
+      const pill = (cls, text) => { const s = document.createElement("span"); s.className = `inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold ${cls}`; s.textContent = text; return s; };
+      if (rt && rt.total) {
+        live.append(pill(lecturaVieja ? "bg-amber-50 text-amber-900 border border-amber-200" : "bg-emerald-50 text-emerald-900 border border-emerald-200",
+          `${lecturaVieja ? "Última lectura" : "Ahora"}: ${fmtNum(rt.total.p_kw, 1)} kW · cos φ ${fmtNum(rt.total.cos_fi, 2)} · ${fechaHoraCorta(tLect)}${lecturaVieja ? ` (${hace(ahora - tLect)})` : ""}`));
+      }
+      if (lecturaVieja) live.append(pill("bg-red-50 text-red-800 border border-red-200", "El medidor no está reportando"));
+    }
+
+    function renderPeriodAvail() {
+      const t = state.med.t;
+      const el = document.getElementById("periodAvail");
+      if (!t.length) { el.textContent = "Sin mediciones"; return; }
+      const dias = (t[t.length - 1] - t[0]) / 86400;
+      el.textContent = `Histórico disponible: ${fmtNum(dias, 1)} días (${fechaHoraCorta(t[0])} → ${fechaHoraCorta(t[t.length - 1])})`;
+    }
+
+    // Panel 5: histórico mensual que entrega Powermate (independiente del período elegido)
+    function renderMonthly() {
+      const meta = state.meta || {};
+      const MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+      let mens = meta.energia_mensual_anio || [];
+      const i0 = mens.findIndex(([, v]) => v > 0);
+      if (i0 > 0) mens = mens.slice(i0);
+      let fases = meta.energia_por_fase_mes || [];
+      const j0 = fases.findIndex(r => r[1] || r[2] || r[3]);
+      if (j0 > 0) fases = fases.slice(j0);
+      const pr = meta.proyeccion_mes;
+
+      const badge = document.getElementById("forecastBadge");
+      if (pr && pr.kwh_proyectado != null) {
+        badge.classList.remove("hidden");
+        const signo = pr.variacion_pct > 0 ? "+" : "";
+        badge.textContent = `Proyección del mes: ${fmtNum(pr.kwh_proyectado / 1000, 2)} MWh (${signo}${fmtNum(pr.variacion_pct, 1)}% vs. mes anterior)`;
+      }
+
+      destroyChart("monthlyKwh");
+      if (mens.length) {
+        const pa = partesLocales(Date.now() / 1000);
+        const mesActual = `${pa.year}-${pa.month}`;
+        state.charts.monthlyKwh = new Chart(document.getElementById("chartMonthlyKwh"), {
+          type: "bar",
+          data: {
+            labels: mens.map(([f]) => `${MES[+f.slice(5, 7) - 1]} ${f.slice(2, 4)}`),
+            datasets: [
+              { label: "Energía Mensual (MWh)", data: mens.map(([, v]) => Number((v / 1000).toFixed(2))), backgroundColor: mens.map(([f]) => f.slice(0, 7) === mesActual ? "#94A3B8" : "#1E40AF"), borderRadius: 6 },
+              ...(pr && pr.kwh_proyectado != null ? [{ type: "line", label: `Proyección mes actual (${fmtNum(pr.kwh_proyectado / 1000, 2)} MWh)`, data: mens.map(([f]) => f.slice(0, 7) === mesActual ? Number((pr.kwh_proyectado / 1000).toFixed(2)) : null), borderColor: "#DC2626", backgroundColor: "#DC2626", pointRadius: 6, pointStyle: "rectRot", showLine: false }] : [])
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
+            scales: { y: { beginAtZero: true, title: { display: true, text: "MWh" } } }
+          }
+        });
+      }
+
+      destroyChart("monthlyPhases");
+      if (fases.length) {
+        state.charts.monthlyPhases = new Chart(document.getElementById("chartMonthlyPhases"), {
+          type: "bar",
+          data: {
+            labels: fases.map(r => `${MES[+r[0].slice(5, 7) - 1]} ${r[0].slice(2, 4)}`),
+            datasets: [
+              { label: "Fase R (kWh)", data: fases.map(r => r[1]), backgroundColor: "#2563EB", borderRadius: 4 },
+              { label: "Fase S (kWh)", data: fases.map(r => r[2]), backgroundColor: "#10B981", borderRadius: 4 },
+              { label: "Fase T (kWh)", data: fases.map(r => r[3]), backgroundColor: "#DC2626", borderRadius: 4 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
+            scales: { y: { title: { display: true, text: "kWh" } } }
+          }
+        });
+      }
+
+      const neg = fases.filter(r => r[1] < 0 || r[2] < 0 || r[3] < 0).map(r => MES[+r[0].slice(5, 7) - 1]);
+      document.getElementById("monthlyNote").textContent =
+        "Totales mensuales calculados por Powermate (el mes actual está en curso, en gris)." +
+        (neg.length ? ` Hay energía negativa por fase en ${neg.join(", ")}: en un medidor de consumo suele indicar un TI invertido o cruzado en ese período.` : "");
+    }
+
+    // Diagnóstico de conexionado de TI: con corrientes parecidas, ángulos por fase muy distintos
+    // y P/(V·I) muy por debajo de P/√(P²+Q²) indican TI cruzados o invertidos.
+    function diagnosticarConexion(df, pThresh, pfDispW, pfTrueW) {
+      const rows = df.filter(r => r.P_tot >= pThresh && r.P_tot > 0);
+      if (rows.length < 12) return { sospecha: false };
+      const F = ["R", "S", "T"];
+      const ang = {}, iProm = {}, pSum = {};
+      for (const f of F) {
+        ang[f] = percentile(rows.map(r => Math.atan2(r[`Q_${f}`], r[`P_${f}`]) * 180 / Math.PI), 50);
+        iProm[f] = percentile(rows.map(r => r[`I_${f}`]), 50);
+        pSum[f] = rows.reduce((s, r) => s + r[`P_${f}`], 0);
+      }
+      const angs = F.map(f => ang[f]);
+      const spread = Math.max(...angs) - Math.min(...angs);
+      const iVals = F.map(f => iProm[f]);
+      const iMean = (iVals[0] + iVals[1] + iVals[2]) / 3;
+      const iImb = iMean > 0 ? Math.max(...iVals.map(v => Math.abs(v - iMean))) / iMean * 100 : 100;
+      const pTot = pSum.R + pSum.S + pSum.T;
+      const ratio = (pfDispW > 0 && !Number.isNaN(pfTrueW)) ? pfTrueW / pfDispW : 1;
+      // Orden de magnitud: si todas las fases tuvieran el ángulo de la fase más "normal"
+      const fRef = F.reduce((a, b) => Math.abs(ang[a]) <= Math.abs(ang[b]) ? a : b);
+      const cosRef = Math.cos(ang[fRef] * Math.PI / 180);
+      let pHip = 0, pMed = 0;
+      for (const r of rows) {
+        pHip += (r.V_R * r.I_R + r.V_S * r.I_S + r.V_T * r.I_T) / 1000 * cosRef;
+        pMed += r.P_tot;
+      }
+      return {
+        sospecha: spread > 45 && ratio < 0.8 && iImb < 30,
+        ang, iProm, spread, ratio, fRef,
+        reparto: { R: pTot ? pSum.R / pTot * 100 : 0, S: pTot ? pSum.S / pTot * 100 : 0, T: pTot ? pSum.T / pTot * 100 : 0 },
+        subregistroPct: pHip > 0 ? Math.max(0, (1 - pMed / pHip) * 100) : 0
+      };
+    }
+
+    // =========================================================================
+    // MOTOR DE CÁLCULO EXACTO (PORTADO DE automatizar_kpis_argenplug-v3.py)
+    // =========================================================================
+    function parseLocalTimestamp(tsStr, utcSec) {
+      if (tsStr) {
+        const clean = String(tsStr).replace(/\s*\(.*?\)/g, "").trim();
+        // DD-MM-YYYY HH:MM:SS o DD/MM/YYYY HH:MM:SS
+        const m = clean.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+        if (m) {
+          return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4]), Number(m[5]), Number(m[6] || 0));
+        }
+      }
+      // Fallback UTC-3 (Argentina)
+      const d = new Date((utcSec - 3 * 3600) * 1000);
+      return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds());
+    }
+
+    function analyzeDevice(deviceName, rawRows, cfg) {
+      // 1. Limpiar, convertir numéricos, normalizar UTC s/ms, ordenar y deduplicar
+      const parsed = [];
+      for (const r of rawRows) {
+        let utc = Number(r["timestamp_UTC"]);
+        const pW = Number(r["Potencia Activa Total [W]"]);
+        if (!Number.isFinite(utc) || !Number.isFinite(pW)) continue;
+        parsed.push({
+          utc,
+          tsLocalRaw: r["timestamp_LOCAL"],
+          archivo: r["_archivo_origen"] || "Archivo.xlsx",
+          P_tot: pW / 1000.0,
+          Q_tot: (Number(r["Potencia Reactiva Total [VAr]"]) || 0) / 1000.0,
+          P_R: (Number(r["Potencia Activa Por Fase (P_R) [W]"]) || 0) / 1000.0,
+          P_S: (Number(r["Potencia Activa Por Fase (P_S) [W]"]) || 0) / 1000.0,
+          P_T: (Number(r["Potencia Activa Por Fase (P_T) [W]"]) || 0) / 1000.0,
+          Q_R: (Number(r["Potencia Reactiva Por Fase (Q_R) [VAr]"]) || 0) / 1000.0,
+          Q_S: (Number(r["Potencia Reactiva Por Fase (Q_S) [VAr]"]) || 0) / 1000.0,
+          Q_T: (Number(r["Potencia Reactiva Por Fase (Q_T) [VAr]"]) || 0) / 1000.0,
+          V_R: Number(r["Tension Por Fase (V_R) [V]"]) || 0,
+          V_S: Number(r["Tension Por Fase (V_S) [V]"]) || 0,
+          V_T: Number(r["Tension Por Fase (V_T) [V]"]) || 0,
+          I_R: Number(r["Corriente Por Fase (I_R) [A]"]) || 0,
+          I_S: Number(r["Corriente Por Fase (I_S) [A]"]) || 0,
+          I_T: Number(r["Corriente Por Fase (I_T) [A]"]) || 0
+        });
+      }
+
+      if (!parsed.length) return null;
+
+      // Detectar ms vs s
+      const medUtc = percentile(parsed.map(x => x.utc), 50);
+      if (medUtc > 1e12) {
+        parsed.forEach(x => { x.utc = x.utc / 1000.0; });
+      }
+
+      // Ordenar y deduplicar por timestamp_UTC (keep last)
+      parsed.sort((a, b) => a.utc - b.utc);
+      const dedupMap = new Map();
+      for (const row of parsed) dedupMap.set(row.utc, row);
+      const df = Array.from(dedupMap.values());
+
+      // Timestamps locales y deltas
+      const validDeltas = [];
+      for (let i = 0; i < df.length; i++) {
+        df[i].dt = parseLocalTimestamp(df[i].tsLocalRaw, df[i].utc);
+        df[i].hr = df[i].dt.getHours();
+        df[i].dateKey = fmtDateISO(df[i].dt);
+        df[i].delta_s = i > 0 ? (df[i].utc - df[i - 1].utc) : null;
+        if (df[i].delta_s !== null && df[i].delta_s > 0) validDeltas.push(df[i].delta_s);
+      }
+
+      let medianDt = validDeltas.length ? percentile(validDeltas, 50) : 300.0;
+      if (!medianDt || medianDt <= 0) medianDt = 300.0;
+
+      // Cortes de telemetría (> 900 s) y paso dt_h
+      const dropouts = [];
+      let measuredH = 0;
+      const horarios = cfg.energia.horarios;
+      const eCfg = cfg.energia;
+
+      const pVals = df.map(r => r.P_tot);
+      const pBaseP5 = percentile(pVals, 5);
+      const pP10 = percentile(pVals, 10);
+      const pP90 = percentile(pVals, 90);
+      const pP95 = percentile(pVals, 95);
+      const pThresh = 0.5 * (pP10 + pP90);
+
+      let eActMed = 0, eReactInd = 0, eReactCap = 0, eAppVi = 0;
+      let hPfdLt95 = 0, hPfdLt85 = 0, hPftLt95 = 0;
+      let peak5Row = df[0];
+
+      for (let i = 0; i < df.length; i++) {
+        const r = df[i];
+        const isGap = r.delta_s !== null && r.delta_s > MAX_VALID_GAP_SEC;
+        r.esCorte = isGap;
+        if (isGap) {
+          dropouts.push({
+            Dispositivo: deviceName,
+            "Inicio Corte": fmtDateTimeDMY(df[i - 1].dt),
+            "Reconexión": fmtDateTimeDMY(r.dt),
+            "Duración Perdida (h)": Number(((r.delta_s - medianDt) / 3600.0).toFixed(2)),
+            "Saltos (min)": Number((r.delta_s / 60.0).toFixed(1))
+          });
+        }
+        r.dt_h = (r.delta_s === null || isGap || r.delta_s <= 0 ? medianDt : r.delta_s) / 3600.0;
+        measuredH += r.dt_h;
+
+        r.kwh = r.P_tot * r.dt_h;
+        r.kvarh_ind = Math.max(0, r.Q_tot) * r.dt_h;
+        r.kvarh_cap = Math.max(0, -r.Q_tot) * r.dt_h;
+        r.S_pq = Math.hypot(r.P_tot, r.Q_tot);
+        r.S_vi = (r.V_R * r.I_R + r.V_S * r.I_S + r.V_T * r.I_T) / 1000.0;
+        r.PF_disp = r.S_pq > 0.01 ? r.P_tot / r.S_pq : NaN;
+        r.PF_true = r.S_vi > 0.01 ? r.P_tot / r.S_vi : NaN;
+
+        eActMed += r.kwh;
+        eReactInd += r.kvarh_ind;
+        eReactCap += r.kvarh_cap;
+        eAppVi += r.S_vi * r.dt_h;
+
+        if (!Number.isNaN(r.PF_disp) && r.PF_disp < 0.95) hPfdLt95 += r.dt_h;
+        if (!Number.isNaN(r.PF_disp) && r.PF_disp < 0.85) hPfdLt85 += r.dt_h;
+        if (!Number.isNaN(r.PF_true) && r.PF_true < 0.95) hPftLt95 += r.dt_h;
+
+        if (r.P_tot > peak5Row.P_tot) peak5Row = r;
+
+        // Desbalance NEMA protegido
+        const iMean = (r.I_R + r.I_S + r.I_T) / 3.0;
+        const iDev = Math.max(Math.abs(r.I_R - iMean), Math.abs(r.I_S - iMean), Math.abs(r.I_T - iMean));
+        r.I_imb = iMean >= 1.0 ? (iDev / iMean) * 100.0 : NaN;
+        r.I_spread = Math.max(r.I_R, r.I_S, r.I_T) - Math.min(r.I_R, r.I_S, r.I_T);
+
+        const vMean = (r.V_R + r.V_S + r.V_T) / 3.0;
+        const vDev = Math.max(Math.abs(r.V_R - vMean), Math.abs(r.V_S - vMean), Math.abs(r.V_T - vMean));
+        r.V_imb = vMean >= 50.0 ? (vDev / vMean) * 100.0 : NaN;
+
+        r.regimen = r.P_tot >= pThresh ? "Carga Activa" : "Carga Base";
+
+        // Banda horaria
+        if (inHourRange(r.hr, horarios.punta)) r.bandaKey = "punta";
+        else if (inHourRange(r.hr, horarios.valle)) r.bandaKey = "valle";
+        else r.bandaKey = "resto";
+
+        r.tarifaUnit = eCfg.modo === "plana"
+          ? Number(eCfg.tarifa_plana_kwh)
+          : (r.bandaKey === "punta" ? Number(eCfg.tarifa_punta_kwh) : r.bandaKey === "valle" ? Number(eCfg.tarifa_valle_kwh) : Number(eCfg.tarifa_resto_kwh));
+        r.costoEnergia = r.kwh * r.tarifaUnit;
+      }
+
+      const elapsedH = (df[df.length - 1].utc - df[0].utc + medianDt) / 3600.0;
+      const coveragePct = elapsedH > 0 ? (measuredH / elapsedH) * 100.0 : 100.0;
+      const lostH = Math.max(0, elapsedH - measuredH);
+
+      const pfDispW = eActMed > 0 ? eActMed / Math.hypot(eActMed, eReactInd) : NaN;
+      const pfTrueW = eAppVi > 0 ? eActMed / eAppVi : NaN;
+      const pctPfdLt95 = measuredH > 0 ? (hPfdLt95 / measuredH) * 100.0 : 0;
+      const pctPfdLt85 = measuredH > 0 ? (hPfdLt85 / measuredH) * 100.0 : 0;
+      const pAvg = measuredH > 0 ? eActMed / measuredH : 0;
+
+      // Bloques fijos de 15 min (00, 15, 30, 45)
+      const blocks15 = new Map();
+      for (const r of df) {
+        const bMin = Math.floor(r.dt.getMinutes() / 15) * 15;
+        const bDate = new Date(r.dt.getFullYear(), r.dt.getMonth(), r.dt.getDate(), r.dt.getHours(), bMin, 0);
+        const key = bDate.getTime();
+        if (!blocks15.has(key)) blocks15.set(key, { dt: bDate, sumP: 0, count: 0, dateKey: r.dateKey, hr: r.hr });
+        const b = blocks15.get(key);
+        b.sumP += r.P_tot;
+        b.count += 1;
+      }
+
+      const p15Arr = Array.from(blocks15.values())
+        .map(b => ({ dt: b.dt, val: b.sumP / b.count, dateKey: b.dateKey, hr: b.hr }))
+        .sort((a, b) => a.dt - b.dt);
+
+      let peak15Global = p15Arr[0] || { val: 0, dt: df[0].dt };
+      let peak15Pico = 0, peak15FPico = 0;
+      const p15ByDay = {};
+      for (const b of p15Arr) {
+        if (b.val > peak15Global.val) peak15Global = b;
+        if (inHourRange(b.hr, horarios.punta)) {
+          if (b.val > peak15Pico) peak15Pico = b.val;
+        } else {
+          if (b.val > peak15FPico) peak15FPico = b.val;
+        }
+        if (!p15ByDay[b.dateKey] || b.val > p15ByDay[b.dateKey]) p15ByDay[b.dateKey] = b.val;
+      }
+
+      const loadFactor = peak15Global.val > 0 ? (pAvg / peak15Global.val) * 100.0 : 0;
+
+      // Análisis por Fase (R, S, T)
+      const fases = ["R", "S", "T"].map(f => {
+        let ep = 0, eqInd = 0, eqCap = 0, es = 0, iSum = 0, vSum = 0;
+        let pMax = -Infinity, dtPMax = df[0].dt, iMax = -Infinity, vMin = Infinity, vMax = -Infinity;
+        let hLt209 = 0, hGt231 = 0, hOut8 = 0;
+        for (const r of df) {
+          const pf = r[`P_${f}`], qf = r[`Q_${f}`], vf = r[`V_${f}`], ifa = r[`I_${f}`];
+          ep += pf * r.dt_h;
+          eqInd += Math.max(0, qf) * r.dt_h;
+          eqCap += Math.max(0, -qf) * r.dt_h;
+          es += ((vf * ifa) / 1000.0) * r.dt_h;
+          iSum += ifa * r.dt_h;
+          vSum += vf * r.dt_h;
+          if (pf > pMax) { pMax = pf; dtPMax = r.dt; }
+          if (ifa > iMax) iMax = ifa;
+          if (vf < vMin) vMin = vf;
+          if (vf > vMax) vMax = vf;
+          if (vf < V_LOW_5) hLt209 += r.dt_h;
+          if (vf > V_HIGH_5) hGt231 += r.dt_h;
+          if (vf < V_LOW_8 || vf > V_HIGH_8) hOut8 += r.dt_h;
+        }
+        return {
+          Fase: `Fase ${f}`,
+          Energia_kWh: ep,
+          Participacion_pct: eActMed > 0 ? (ep / eActMed) * 100.0 : 0,
+          Reactiva_Ind: eqInd,
+          Reactiva_Cap: eqCap,
+          FP_Desp: ep > 0 ? ep / Math.hypot(ep, eqInd) : NaN,
+          FP_Real: es > 0 ? ep / es : NaN,
+          Pico_5m: pMax,
+          Fecha_Pico: fmtDateTimeDMY(dtPMax),
+          I_Prom: iSum / measuredH,
+          I_Max: iMax,
+          V_Prom: vSum / measuredH,
+          V_Min: vMin,
+          V_Max: vMax,
+          Pct_V_Lt209: (hLt209 / measuredH) * 100.0,
+          Pct_V_Gt231: (hGt231 / measuredH) * 100.0,
+          Pct_Out8: (hOut8 / measuredH) * 100.0
+        };
+      });
+
+      // 5 Regímenes Operativos
+      function calcRegimen(pred, nombre) {
+        let h = 0, ep = 0, eq = 0, iR = 0, iS = 0, iT = 0, sp = 0;
+        let imbISum = 0, imbIH = 0, imbVSum = 0, imbVH = 0;
+        for (const r of df) {
+          if (!pred(r)) continue;
+          h += r.dt_h;
+          ep += r.P_tot * r.dt_h;
+          eq += Math.max(0, r.Q_tot) * r.dt_h;
+          iR += r.I_R * r.dt_h;
+          iS += r.I_S * r.dt_h;
+          iT += r.I_T * r.dt_h;
+          sp += r.I_spread * r.dt_h;
+          if (!Number.isNaN(r.I_imb)) { imbISum += r.I_imb * r.dt_h; imbIH += r.dt_h; }
+          if (!Number.isNaN(r.V_imb)) { imbVSum += r.V_imb * r.dt_h; imbVH += r.dt_h; }
+        }
+        if (h <= 0) return null;
+        return {
+          Regimen: nombre,
+          Horas: h,
+          Pct_Tiempo: (h / measuredH) * 100.0,
+          P_Prom: ep / h,
+          FP_Ind: ep > 0 ? ep / Math.hypot(ep, eq) : NaN,
+          I_R: iR / h,
+          I_S: iS / h,
+          I_T: iT / h,
+          Desb_I: imbIH > 0 ? imbISum / imbIH : NaN,
+          Brecha_I: sp / h,
+          Desb_V: imbVH > 0 ? imbVSum / imbVH : NaN
+        };
+      }
+
+      const regimenes = [
+        calcRegimen(() => true, "Global Período"),
+        calcRegimen(r => r.P_tot >= pThresh, `Carga Activa (≥ ${fmtNum(pThresh, 1)} kW)`),
+        calcRegimen(r => r.P_tot < pThresh, `Carga Base (< ${fmtNum(pThresh, 1)} kW)`),
+        calcRegimen(r => r.hr >= 8 && r.hr < 18, "Diurno (08–18 hs)"),
+        calcRegimen(r => r.hr < 8 || r.hr >= 18, "Nocturno (18–08 hs)")
+      ].filter(Boolean);
+
+      // Bandas Horarias (Resto, Punta, Valle)
+      const bandLabels = {
+        resto: `Resto (${pad2(horarios.resto[0])}–${pad2(horarios.resto[1])} hs)`,
+        punta: `Punta (${pad2(horarios.punta[0])}–${pad2(horarios.punta[1])} hs)`,
+        valle: `Valle (${pad2(horarios.valle[0])}–${pad2(horarios.valle[1])} hs)`
+      };
+      const bandas = ["resto", "punta", "valle"].map(key => {
+        let h = 0, kwh = 0, kvarh = 0, pMax = 0;
+        for (const r of df) {
+          if (r.bandaKey !== key) continue;
+          h += r.dt_h; kwh += r.kwh; kvarh += r.kvarh_ind;
+          if (r.P_tot > pMax) pMax = r.P_tot;
+        }
+        const pProm = h > 0 ? kwh / h : 0;
+        const qProm = h > 0 ? kvarh / h : 0;
+        const hEsp = rangeDuration(horarios[key]);
+        return {
+          key,
+          Banda: bandLabels[key],
+          kWh_Med: kwh,
+          Horas_Med: h,
+          Pct_Crudo: eActMed > 0 ? (kwh / eActMed) * 100.0 : 0,
+          P_Prom: pProm,
+          P_Pico: pMax,
+          kWh_Dia_Norm: pProm * hEsp,
+          kVArh_Dia_Norm: qProm * hEsp,
+          Pct_Norm: 0
+        };
+      });
+
+      const kwhDiaNorm = bandas.reduce((s, b) => s + b.kWh_Dia_Norm, 0);
+      const kvarhDiaNorm = bandas.reduce((s, b) => s + b.kVArh_Dia_Norm, 0);
+      bandas.forEach(b => { b.Pct_Norm = kwhDiaNorm > 0 ? (b.kWh_Dia_Norm / kwhDiaNorm) * 100.0 : 0; });
+
+      // Resumen Diario
+      const dayMap = new Map();
+      for (const r of df) {
+        if (!dayMap.has(r.dateKey)) {
+          dayMap.set(r.dateKey, {
+            dateKey: r.dateKey,
+            dt: r.dt,
+            horas: 0, kwh: 0, costoE: 0,
+            P_max: 0, P_R_max: 0, P_S_max: 0, P_T_max: 0
+          });
+        }
+        const d = dayMap.get(r.dateKey);
+        d.horas += r.dt_h;
+        d.kwh += r.kwh;
+        d.costoE += r.costoEnergia;
+        if (r.P_tot > d.P_max) d.P_max = r.P_tot;
+        if (r.P_R > d.P_R_max) d.P_R_max = r.P_R;
+        if (r.P_S > d.P_S_max) d.P_S_max = r.P_S;
+        if (r.P_T > d.P_T_max) d.P_T_max = r.P_T;
+      }
+      const daily = Array.from(dayMap.values()).map(d => ({
+        ...d,
+        Fecha: fmtDateDMY(d.dt),
+        Dia: DIAS_ES[d.dt.getDay()],
+        Completo: d.horas >= 23.5,
+        P_15m_max: p15ByDay[d.dateKey] || 0
+      }));
+
+      // Costos Universales v2.0
+      const costos = calcularCostosUniversales(bandas, peak15Global.val, peak15Pico, peak15FPico, pfDispW, cfg);
+
+      // Dimensionamiento Banco de Capacitores
+      const cosObj = Number(cfg.reactiva.umbral_cos_phi) || 0.95;
+      const tgObj = (cosObj > 0.1 && cosObj < 1) ? Math.tan(Math.acos(cosObj)) : 0.329;
+      const qcArr = df.map(r => Math.max(0, r.Q_tot - r.P_tot * tgObj));
+      const qcP95 = percentile(qcArr, 95);
+      const qcMax = Math.max(...qcArr, 0);
+
+      // Diagnóstico de conexionado de TI
+      const conexion = diagnosticarConexion(df, pThresh, pfDispW, pfTrueW);
+
+      // Semáforo y Recomendaciones
+      const { alertas, recomendaciones } = generarDiagnostico(
+        fases, regimenes, pfDispW, pfTrueW, pctPfdLt95,
+        coveragePct, lostH, dropouts, qcP95, qcMax, daily, costos, cfg, peak15Global.val, conexion
+      );
+
+      return {
+        nombre: deviceName,
+        df,
+        p15Arr,
+        daily,
+        fases,
+        regimenes,
+        bandas,
+        dropouts,
+        costos,
+        alertas,
+        recomendaciones,
+        conexion,
+        kpis: {
+          inicio: fmtDateTimeDMY(df[0].dt),
+          fin: fmtDateTimeDMY(df[df.length - 1].dt),
+          registros: df.length,
+          horasCorridas: elapsedH,
+          horasMedidas: measuredH,
+          cobertura: coveragePct,
+          eActMed,
+          kwhDiaNorm,
+          kwhMes30: kwhDiaNorm * 30.0,
+          eReactInd,
+          kvarhMes30: kvarhDiaNorm * 30.0,
+          pAvg,
+          pBaseP5,
+          pThresh,
+          pP95,
+          pPeak5: peak5Row.P_tot,
+          dtPeak5: fmtDateTimeDMY(peak5Row.dt),
+          peakDayKey: peak5Row.dateKey,
+          pPeak15: peak15Global.val,
+          dtPeak15: fmtDateTimeDMY(peak15Global.dt),
+          pPeak15Pico: peak15Pico,
+          pPeak15FPico: peak15FPico,
+          loadFactor,
+          pfDispW,
+          pfTrueW,
+          pctPfdLt95,
+          pctPfdLt85
+        }
+      };
+    }
+
+    function calcularCostosUniversales(bandas, p15Global, p15Pico, p15FPico, pfDispW, cfg) {
+      const kwhResto30 = bandas[0].kWh_Dia_Norm * 30.0;
+      const kwhPunta30 = bandas[1].kWh_Dia_Norm * 30.0;
+      const kwhValle30 = bandas[2].kWh_Dia_Norm * 30.0;
+      const kwhTot30 = kwhResto30 + kwhPunta30 + kwhValle30;
+      const kvarhInd30 = bandas.reduce((s, b) => s + b.kVArh_Dia_Norm, 0) * 30.0;
+
+      // 1. Energía
+      const eCfg = cfg.energia;
+      let cPunta = 0, cResto = 0, cValle = 0;
+      if (eCfg.modo === "plana") {
+        const tp = Number(eCfg.tarifa_plana_kwh) || 0;
+        cPunta = kwhPunta30 * tp; cResto = kwhResto30 * tp; cValle = kwhValle30 * tp;
+      } else {
+        cPunta = kwhPunta30 * (Number(eCfg.tarifa_punta_kwh) || 0);
+        cResto = kwhResto30 * (Number(eCfg.tarifa_resto_kwh) || 0);
+        cValle = kwhValle30 * (Number(eCfg.tarifa_valle_kwh) || 0);
+      }
+      const cEnergia = cPunta + cResto + cValle;
+
+      // 2. Potencia
+      const pCfg = cfg.potencia;
+      const modoP = pCfg.modo;
+      const pContrCfg = Number(pCfg.potencia_contratada_kw) || 0;
+      const cPotContrU = Number(pCfg.cargo_potencia_contratada_kw) || 0;
+      const cPotAdqU = Number(pCfg.cargo_potencia_adquirida_kw) || 0;
+      const cPotPicoU = Number(pCfg.cargo_potencia_pico_kw) || 0;
+      const cPotFPicoU = Number(pCfg.cargo_potencia_fuera_pico_kw) || 0;
+      const recExc = (Number(pCfg.recargo_exceso_potencia_pct) || 50) / 100.0;
+      const recExc50 = (Number(pCfg.recargo_exceso_mayor_50pct) || 100) / 100.0;
+
+      let cPotencia = 0;
+      const detallePotencia = [];
+
+      if (modoP === "contratada_unica") {
+        const pEff = pContrCfg > 0 ? pContrCfg : p15Global;
+        const cBase = pEff * cPotContrU;
+        const exc = Math.max(0, p15Global - pEff);
+        const mult = (pEff > 0 && exc > 0.5 * pEff) ? (1 + recExc50) : (1 + recExc);
+        const cExc = exc * cPotContrU * mult;
+        cPotencia = cBase + cExc;
+        detallePotencia.push({ concepto: "Potencia Contratada (T2)", detalle: `${fmtNum(pEff)} kW × ${fmtNum(cPotContrU)}`, importe: cBase });
+        if (exc > 0) detallePotencia.push({ concepto: `Exceso de Potencia (+${Math.round((mult - 1) * 100)}%)`, detalle: `${fmtNum(exc)} kW × ${fmtNum(cPotContrU * mult)}`, importe: cExc });
+      } else if (modoP === "contratada_y_adquirida") {
+        const pEff = pContrCfg > 0 ? pContrCfg : p15Global;
+        const cBase = pEff * cPotContrU;
+        const cAdq = p15Global * cPotAdqU;
+        const exc = Math.max(0, p15Global - pEff);
+        const mult = (pEff > 0 && exc > 0.5 * pEff) ? (1 + recExc50) : (1 + recExc);
+        const cExc = exc * cPotContrU * mult;
+        cPotencia = cBase + cAdq + cExc;
+        detallePotencia.push({ concepto: "Potencia Contratada (Cap. Suministro)", detalle: `${fmtNum(pEff)} kW × ${fmtNum(cPotContrU)}`, importe: cBase });
+        detallePotencia.push({ concepto: "Potencia Adquirida (Pico 15m Medido)", detalle: `${fmtNum(p15Global)} kW × ${fmtNum(cPotAdqU)}`, importe: cAdq });
+        if (exc > 0) detallePotencia.push({ concepto: `Potencia Excedida (+${Math.round((mult - 1) * 100)}%)`, detalle: `${fmtNum(exc)} kW × ${fmtNum(cPotContrU * mult)}`, importe: cExc });
+      } else if (modoP === "pico_y_fuera_pico") {
+        const pCP = pContrCfg > 0 ? pContrCfg : p15Pico;
+        const pCFP = pContrCfg > 0 ? pContrCfg : p15FPico;
+        const cP = pCP * cPotPicoU;
+        const excP = Math.max(0, p15Pico - pCP);
+        const cExcP = excP * cPotPicoU * (1 + recExc);
+        const cFP = pCFP * cPotFPicoU;
+        const excFP = Math.max(0, p15FPico - pCFP);
+        const cExcFP = excFP * cPotFPicoU * (1 + recExc);
+        const cAdq = cPotAdqU > 0 ? p15Global * cPotAdqU : 0;
+        cPotencia = cP + cExcP + cFP + cExcFP + cAdq;
+        detallePotencia.push({ concepto: "Capacidad Suministro en Pico", detalle: `${fmtNum(pCP)} kW × ${fmtNum(cPotPicoU)}`, importe: cP });
+        if (excP > 0) detallePotencia.push({ concepto: "Exceso Potencia Pico", detalle: `${fmtNum(excP)} kW`, importe: cExcP });
+        detallePotencia.push({ concepto: "Capacidad Suministro Fuera de Pico", detalle: `${fmtNum(pCFP)} kW × ${fmtNum(cPotFPicoU)}`, importe: cFP });
+        if (excFP > 0) detallePotencia.push({ concepto: "Exceso Potencia Fuera de Pico", detalle: `${fmtNum(excFP)} kW`, importe: cExcFP });
+        if (cAdq > 0) detallePotencia.push({ concepto: "Potencia Adquirida Adicional", detalle: `${fmtNum(p15Global)} kW × ${fmtNum(cPotAdqU)}`, importe: cAdq });
+      }
+
+      // 3. Cargo Fijo
+      const cFijo = Number(cfg.cargos_fijos.cargo_fijo_mensual) || 0;
+
+      // 4. Reactiva
+      const rCfg = cfg.reactiva;
+      const umbralCos = Number(rCfg.umbral_cos_phi) || 0.95;
+      const umbralTg = Number(rCfg.umbral_tg_phi) || 0.329;
+      const tarifaKvarh = Number(rCfg.tarifa_kvarh_excedente) || 0;
+      const recFP = Number(rCfg.recargo_fp_pct) || 0;
+      const kvarhExc30 = Math.max(0, kvarhInd30 - umbralTg * kwhTot30);
+
+      let cReactiva = 0;
+      if (rCfg.modo === "kvarh_excedente") {
+        cReactiva = kvarhExc30 * tarifaKvarh;
+      } else if (rCfg.modo === "porcentaje_sobre_subtotal") {
+        if (!Number.isNaN(pfDispW) && pfDispW < umbralCos) {
+          cReactiva = (cEnergia + cPotencia) * (recFP / 100.0);
+        }
+      }
+
+      // 5. Subtotal Neto
+      const subtotalNeto = cFijo + cPotencia + cEnergia + cReactiva;
+
+      // 6. Impuestos y No Gravados
+      let sumaPct = 0, totalImpPct = 0;
+      const impuestosDetalle = (cfg.impuestos_porcentuales_sobre_subtotal || []).map(it => {
+        const pct = Number(it.porcentaje) || 0;
+        const val = subtotalNeto * (pct / 100.0);
+        sumaPct += pct;
+        totalImpPct += val;
+        return { nombre: it.nombre || "Impuesto", porcentaje: pct, importe: val };
+      });
+
+      let totalNoGrav = 0;
+      const noGravDetalle = (cfg.cargos_fijos.otros_cargos_fijos_no_gravados || []).map(it => {
+        const val = Number(it.importe) || 0;
+        totalNoGrav += val;
+        return { nombre: it.nombre || "Cargo No Gravado", importe: val };
+      });
+
+      const subtotalLeyes = totalImpPct + totalNoGrav;
+      const totalFactura = subtotalNeto + subtotalLeyes;
+
+      const tc = Number(cfg.perfil.tipo_cambio_referencial) || 1200;
+      const mon = cfg.perfil.moneda || "ARS";
+      const otraMoneda = mon === "ARS" ? "USD" : "ARS";
+      const totalOtraMoneda = mon === "ARS" ? (tc > 0 ? totalFactura / tc : 0) : totalFactura * tc;
+
+      const filasFactura = [
+        { concepto: `Cargo Fijo (${cfg.perfil.categoria_tarifaria})`, detalle: "1 mes", importe: cFijo },
+        ...detallePotencia
+      ];
+
+      if (eCfg.modo === "plana") {
+        filasFactura.push({ concepto: "Energía Activa (Tarifa Plana)", detalle: `${fmtNum(kwhTot30)} kWh × ${fmtNum(eCfg.tarifa_plana_kwh, 4)}`, importe: cEnergia });
+      } else {
+        filasFactura.push({ concepto: "Energía Punta / Pico (30d)", detalle: `${fmtNum(kwhPunta30)} kWh × ${fmtNum(eCfg.tarifa_punta_kwh, 4)}`, importe: cPunta });
+        filasFactura.push({ concepto: "Energía Resto / F. Pico (30d)", detalle: `${fmtNum(kwhResto30)} kWh × ${fmtNum(eCfg.tarifa_resto_kwh, 4)}`, importe: cResto });
+        filasFactura.push({ concepto: "Energía Valle (30d)", detalle: `${fmtNum(kwhValle30)} kWh × ${fmtNum(eCfg.tarifa_valle_kwh, 4)}`, importe: cValle });
+      }
+
+      if (rCfg.modo === "kvarh_excedente") {
+        filasFactura.push({ concepto: `Reactiva Excedente (tg φ > ${fmtNum(umbralTg, 3)})`, detalle: `${fmtNum(kvarhExc30)} kVArh × ${fmtNum(tarifaKvarh, 4)}`, importe: cReactiva });
+      } else if (rCfg.modo === "porcentaje_sobre_subtotal") {
+        filasFactura.push({ concepto: `Recargo Bajo FP (cos φ < ${fmtNum(umbralCos, 2)})`, detalle: `${fmtNum(recFP, 1)}% s/ Energía+Pot.`, importe: cReactiva });
+      }
+
+      filasFactura.push({ concepto: "SUBTOTAL ENERGÍA (NETO GRAVADO)", detalle: `${fmtNum(kwhTot30)} kWh/mes`, importe: subtotalNeto, highlight: "sub" });
+      impuestosDetalle.forEach(imp => {
+        filasFactura.push({ concepto: imp.nombre, detalle: `${fmtNum(imp.porcentaje, 3)}% s/ Neto`, importe: imp.importe });
+      });
+      noGravDetalle.forEach(ng => {
+        filasFactura.push({ concepto: ng.nombre, detalle: "Cargo fijo no gravado", importe: ng.importe });
+      });
+      filasFactura.push({ concepto: "SUBTOTAL IMPUESTOS Y LEYES", detalle: `${fmtNum(sumaPct, 3)}% + no grav.`, importe: subtotalLeyes, highlight: "sub" });
+      filasFactura.push({ concepto: "TOTAL FACTURA MENSUAL ESTIMADA", detalle: `Equiv. ${fmtNum(totalOtraMoneda)} ${otraMoneda}`, importe: totalFactura, highlight: "total" });
+
+      const ahorroFpFinal = cReactiva * (1 + sumaPct / 100.0);
+
+      return {
+        kwhTot30, kvarhInd30, kvarhExc30,
+        cFijo, cPotencia, cEnergia, cReactiva,
+        subtotalNeto, sumaPct, subtotalLeyes, totalFactura,
+        mon, otraMoneda, totalOtraMoneda,
+        unitarioNeto: kwhTot30 > 0 ? subtotalNeto / kwhTot30 : 0,
+        unitarioFinal: kwhTot30 > 0 ? totalFactura / kwhTot30 : 0,
+        ahorroFpFinal,
+        filasFactura
+      };
+    }
+
+    function generarDiagnostico(fases, regimenes, pfDispW, pfTrueW, pctPfdLt95, coveragePct, lostH, dropouts, qcP95, qcMax, daily, costos, cfg, p15Global, conexion) {
+      const alertas = [];
+      const recomendaciones = [];
+      const mon = cfg.perfil.moneda;
+      const umbralFp = Number(cfg.reactiva.umbral_cos_phi) || 0.95;
+
+      if (conexion && conexion.sospecha) {
+        const g = v => `${v < 0 ? "−" : ""}${fmtNum(Math.abs(v), 0)}°`;
+        alertas.push({
+          nivel: "critico",
+          titulo: `Posible conexionado incorrecto de TI (ángulo por fase: R ${g(conexion.ang.R)}, S ${g(conexion.ang.S)}, T ${g(conexion.ang.T)})`,
+          detalle: `Con corrientes parecidas (${fmtNum(conexion.iProm.R, 0)} / ${fmtNum(conexion.iProm.S, 0)} / ${fmtNum(conexion.iProm.T, 0)} A) la potencia activa se reparte ${fmtNum(conexion.reparto.R, 0)} / ${fmtNum(conexion.reparto.S, 0)} / ${fmtNum(conexion.reparto.T, 0)} % y el FP Real queda en ${fmtNum(pfTrueW, 3)} contra un cos φ de ${fmtNum(pfDispW, 3)}. Una diferencia de ángulo tan grande entre fases es típica de TI cruzados o invertidos. Si se confirma, el medidor estaría registrando del orden de ${fmtNum(conexion.subregistroPct, 0)}% menos energía, y el cos φ, la factura simulada y el reparto por fase no son confiables.`
+        });
+        recomendaciones.push(
+          `<strong>Verificar el conexionado de los TI antes de usar estos números:</strong> en el tablero, confirmar que cada TI esté sobre la fase de su tensión (R con V_R, S con V_S, T con V_T) y con la flecha hacia la carga. Control rápido: comparar los kWh del Powermeter con los de la factura de la distribuidora del mismo período.`
+        );
+      }
+
+      const regAct = regimenes.find(r => r.Regimen.startsWith("Carga Activa"));
+      const regBase = regimenes.find(r => r.Regimen.startsWith("Carga Base"));
+      const imbAct = regAct ? regAct.Desb_I : 0;
+      const spreadAct = regAct ? regAct.Brecha_I : 0;
+      const imbBase = regBase ? regBase.Desb_I : 0;
+
+      const fMax = fases.reduce((a, b) => a.Participacion_pct > b.Participacion_pct ? a : b);
+      const fMin = fases.reduce((a, b) => a.Participacion_pct < b.Participacion_pct ? a : b);
+      const deltaI = fMax.I_Prom - fMin.I_Prom;
+
+      if (imbAct > 15) {
+        alertas.push({
+          nivel: "critico",
+          titulo: `Desbalance severo de corriente en Carga Activa (${fmtNum(imbAct, 1)}%, ΔI = ${fmtNum(spreadAct, 1)} A)`,
+          detalle: `${fMax.Fase} absorbe ${fmtNum(fMax.Participacion_pct, 1)}% de la energía vs. ${fmtNum(fMin.Participacion_pct, 1)}% en ${fMin.Fase} (en Carga Base escala a ${fmtNum(imbBase, 1)}%).`
+        });
+        const iMover = deltaI / 2.0;
+        const kwMover = iMover * 0.22;
+        recomendaciones.push(
+          `<strong>Rebalanceo de fases (${fMax.Fase} → ${fMin.Fase}):</strong> Trasladar circuitos monofásicos permanentes por ~<strong>${fmtNum(iMover, 1)} A (~${fmtNum(kwMover, 1)} kW)</strong> desde ${fMax.Fase} hacia ${fMin.Fase} para bajar el desbalance debajo del 10% y aliviar el pico de ${fmtNum(fMax.I_Max, 1)} A.`
+        );
+      } else if (imbAct > 10) {
+        alertas.push({
+          nivel: "alerta",
+          titulo: `Desbalance moderado de corriente (${fmtNum(imbAct, 1)}% en Carga Activa)`,
+          detalle: `Diferencia promedio de ${fmtNum(deltaI, 1)} A entre ${fMax.Fase} y ${fMin.Fase}.`
+        });
+      } else {
+        alertas.push({
+          nivel: "ok",
+          titulo: `Equilibrio de fases saludable (${fmtNum(imbAct, 1)}% en Carga Activa)`,
+          detalle: "Distribución de corriente simétrica entre fases R, S y T."
+        });
+      }
+
+      const maxOver = fases.reduce((a, b) => a.Pct_V_Gt231 > b.Pct_V_Gt231 ? a : b);
+      const maxUnder = fases.reduce((a, b) => a.Pct_V_Lt209 > b.Pct_V_Lt209 ? a : b);
+      const anyOut8 = Math.max(...fases.map(f => f.Pct_Out8));
+
+      if (anyOut8 > 0 || maxOver.Pct_V_Gt231 >= 10 || maxUnder.Pct_V_Lt209 >= 5) {
+        alertas.push({
+          nivel: (anyOut8 > 0 || maxOver.Pct_V_Gt231 >= 15) ? "critico" : "alerta",
+          titulo: `Desvío de tensión fuera de ±5%: ${maxOver.Fase} > 231 V (${fmtNum(maxOver.Pct_V_Gt231, 1)}% del tiempo, máx. ${fmtNum(maxOver.V_Max, 1)} V)`,
+          detalle: `Mínimo registrado: ${fmtNum(maxUnder.V_Min, 1)} V en ${maxUnder.Fase}. Tiempo fuera de ±8% (202,4–237,6 V): ${fmtNum(anyOut8, 2)}%.`
+        });
+      } else {
+        alertas.push({
+          nivel: "ok",
+          titulo: "Tensión de suministro estable dentro de bandas de calidad",
+          detalle: `Rango observado entre ${fmtNum(Math.min(...fases.map(f => f.V_Min)), 1)} V y ${fmtNum(Math.max(...fases.map(f => f.V_Max)), 1)} V.`
+        });
+      }
+
+      if (pfDispW < umbralFp) {
+        const niv = pfDispW < 0.85 ? "critico" : "alerta";
+        alertas.push({
+          nivel: niv,
+          titulo: `Factor de Potencia debajo de ${fmtNum(umbralFp, 2)} (cos φ = ${fmtNum(pfDispW, 3)} | FP Real = ${fmtNum(pfTrueW, 3)})`,
+          detalle: `Permanece ${fmtNum(pctPfdLt95, 1)}% del tiempo debajo de 0,95. Impacto mensual estimado con impuestos: ~${fmtNum(costos.ahorroFpFinal)} ${mon}.`
+        });
+        const kvarRec = Math.ceil(Math.max(qcMax, 5) / 2.5) * 2.5;
+        recomendaciones.push(
+          `<strong>Compensación de reactiva (banco automático en pasos de ~${fmtNum(kvarRec, 1)} kVAr):</strong> Se requieren <strong>${fmtNum(qcP95, 1)} kVAr (P95)</strong> hasta <strong>${fmtNum(qcMax, 1)} kVAr (pico)</strong> para llevar el cos φ ≥ ${fmtNum(umbralFp, 2)}, ahorrando <strong>${fmtNum(costos.ahorroFpFinal)} ${mon}/mes (final)</strong>.`
+        );
+      } else {
+        alertas.push({
+          nivel: "ok",
+          titulo: `Factor de Potencia saludable (cos φ = ${fmtNum(pfDispW, 3)} | FP Real = ${fmtNum(pfTrueW, 3)})`,
+          detalle: `Cumple el objetivo industrial ≥ ${fmtNum(umbralFp, 2)} sin cargos por energía reactiva.`
+        });
+      }
+
+      const pContr = Number(cfg.potencia.potencia_contratada_kw) || 0;
+      if (cfg.potencia.modo !== "ninguna" && pContr > 0) {
+        if (p15Global > pContr) {
+          alertas.push({
+            nivel: "critico",
+            titulo: `Exceso de Potencia Contratada: Pico 15m (${fmtNum(p15Global)} kW) > Contratada (${fmtNum(pContr, 1)} kW)`,
+            detalle: `Exceso de ${fmtNum(p15Global - pContr)} kW con recargo tarifario (+${cfg.potencia.recargo_exceso_potencia_pct}%).`
+          });
+        } else if (pContr > p15Global * 1.4) {
+          alertas.push({
+            nivel: "alerta",
+            titulo: `Potencia Contratada (${fmtNum(pContr, 1)} kW) muy superior al Pico 15m (${fmtNum(p15Global)} kW)`,
+            detalle: "Si medís un submedidor interno, activá el switch 'Modo Submedidor' en el Simulador para imputarle solo su pico propio."
+          });
+        }
+      }
+
+      if (coveragePct < 98.0) {
+        alertas.push({
+          nivel: "alerta",
+          titulo: `Cobertura de telemetría en ${fmtNum(coveragePct)}% (${dropouts.length} corte/s, ${fmtNum(lostH)} h perdidas)`,
+          detalle: "Los huecos > 15 min se excluyeron de la integración para no sobreestimar los kWh."
+        });
+      }
+
+      const fullDays = daily.filter(d => d.Completo);
+      if (fullDays.length >= 2) {
+        const kMin = Math.min(...fullDays.map(d => d.kwh));
+        const kMax = Math.max(...fullDays.map(d => d.kwh));
+        recomendaciones.push(
+          `<strong>Gestión de picos 15 min y potencia (${cfg.potencia.modo}):</strong> Los días completos oscilaron entre <strong>${fmtNum(kMin, 0)} y ${fmtNum(kMax, 0)} kWh/día</strong>. El cargo de potencia proyectado es <strong>${fmtNum(costos.cPotencia)} ${mon}/mes neto</strong>; escalonar arranques en bloques de 15 min reduce el principal costo fijo.`
+        );
+      } else {
+        recomendaciones.push(
+          "<strong>Consolidación de histórico:</strong> Subí al menos 2 semanas de reportes Argenplug para capturar estacionalidad semanal y exportar a Power BI."
+        );
+      }
+
+      return { alertas, recomendaciones: recomendaciones.slice(0, 3) };
+    }
+
+    // =========================================================================
+    // RECALCULAR Y RENDERIZAR TODA LA APP
+    // =========================================================================
+    function recomputeAll() {
+      guardarTarifa();
+      state.allAnalyses = {};
+      for (const dev of state.deviceNames) {
+        state.allAnalyses[dev] = analyzeDevice(dev, state.rawDevices[dev], state.tariff);
+      }
+      state.analysis = state.activeDevice ? state.allAnalyses[state.activeDevice] : null;
+      renderSimuladorUI();
+      if (state.analysis) {
+        renderDashboard();
+        renderTables();
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // RENDER PESTAÑA 1: DASHBOARD KPIs Y 4 PANELES DE GRÁFICOS
+    // =========================================================================
+    function renderDashboard() {
+      const a = state.analysis;
+      if (!a) return;
+      const k = a.kpis;
+      const c = a.costos;
+      const p = state.tariff.perfil;
+
+      document.getElementById("dashDeviceTitle").textContent = a.nombre;
+      const covBadge = document.getElementById("dashCoverageBadge");
+      covBadge.textContent = `Cobertura ${fmtNum(k.cobertura)}%`;
+      covBadge.className = k.cobertura >= 98
+        ? "text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800"
+        : "text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800";
+
+      document.getElementById("dashPeriodInfo").textContent =
+        `Período: ${k.inicio} al ${k.fin} · ${k.registros.toLocaleString("es-AR")} muestras · ${fmtNum(k.horasMedidas)} h medidas / ${fmtNum(k.horasCorridas)} h corridas`;
+
+      document.getElementById("dashTariffStrip").innerHTML = `
+        <span><strong>Tarifa:</strong> ${p.distribuidora} (${p.categoria_tarifaria})</span>
+        <span><strong>Modos:</strong> E=<code>${state.tariff.energia.modo}</code> · P=<code>${state.tariff.potencia.modo}</code> · Q=<code>${state.tariff.reactiva.modo}</code></span>
+        <span><strong>Impuestos:</strong> ${fmtNum(c.sumaPct, 2)}% s/Neto</span>
+      `;
+
+      // 5 Tarjetas KPI con Tooltips accesibles
+      const kpiItems = [
+        {
+          label: "Energía Activa Medida",
+          val: fmtNum(k.eActMed),
+          unit: "kWh",
+          sub: `Diario norm.: <strong>${fmtNum(k.kwhDiaNorm)} kWh/d</strong> · 30d: ${fmtNum(k.kwhMes30, 0)}`,
+          tip: "Es el consumo total de electricidad registrado en el período. El valor normalizado a 24h proyecta un mes completo de 30 días.",
+          border: "border-l-blue-600"
+        },
+        {
+          label: "Demanda Pico (Bloque 15m)",
+          val: fmtNum(k.pPeak15),
+          unit: "kW",
+          sub: `Punta: <strong>${fmtNum(k.pPeak15Pico)} kW</strong> · F.Pico: <strong>${fmtNum(k.pPeak15FPico)} kW</strong>`,
+          tip: "La potencia máxima promediada en bloques fijos de 15 minutos (:00, :15, :30, :45). Es el valor que usan las distribuidoras para facturar potencia.",
+          border: "border-l-indigo-600"
+        },
+        {
+          label: "Potencia Prom. / Factor Carga",
+          val: fmtNum(k.pAvg),
+          unit: "kW",
+          sub: `FC: <strong>${fmtNum(k.loadFactor)}%</strong> · Base P5: ${fmtNum(k.pBaseP5)} kW`,
+          tip: "El Factor de Carga compara tu consumo promedio contra tu pico máximo. Más cerca de 100% significa un uso más parejo y eficiente.",
+          border: "border-l-sky-600"
+        },
+        {
+          label: "Factor de Potencia (cos φ)",
+          val: fmtNum(k.pfDispW, 3),
+          unit: "cos φ",
+          sub: `FP Real: <strong>${fmtNum(k.pfTrueW, 3)}</strong> · &lt;0,95: ${fmtNum(k.pctPfdLt95, 1)}%`,
+          tip: "Mide qué tan bien aprovechás la energía eléctrica. Si baja de 0,95, las distribuidoras cobran penalidad por energía reactiva.",
+          border: k.pfDispW >= 0.95 ? "border-l-emerald-600" : k.pfDispW >= 0.85 ? "border-l-amber-500" : "border-l-red-600"
+        },
+        {
+          label: "Factura Mensual Est. (Final)",
+          val: fmtNum(c.totalFactura),
+          unit: c.mon,
+          sub: `Medio: <strong>${fmtNum(c.unitarioFinal)} ${c.mon}/kWh</strong> · Equiv. ${fmtNum(c.totalOtraMoneda)} ${c.otraMoneda}`,
+          tip: "Proyección estimada a 30 días incluyendo energía, potencia, cargo fijo, reactiva e impuestos según el cuadro tarifario activo.",
+          border: "border-l-teal-600 bg-teal-50/40"
+        }
+      ];
+
+      document.getElementById("kpiCardsGrid").innerHTML = kpiItems.map(item => `
+        <div class="bg-white border border-slate-200 border-l-4 ${item.border} rounded-2xl p-4 shadow-sm relative">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${item.label}</span>
+            <div class="tooltip-trigger relative">
+              <button type="button" aria-label="Ayuda sobre ${item.label}" class="w-5 h-5 rounded-full bg-slate-100 hover:bg-blue-100 text-slate-500 hover:text-blue-700 text-[11px] font-bold flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-blue-500">?</button>
+              <div class="tooltip-box absolute right-0 top-6 z-30 w-56 bg-slate-900 text-white text-xs rounded-xl p-2.5 shadow-xl leading-relaxed">${item.tip}</div>
+            </div>
+          </div>
+          <div class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums mt-1.5">
+            ${item.val} <span class="text-xs font-semibold text-slate-500">${item.unit}</span>
+          </div>
+          <div class="text-xs text-slate-600 mt-1">${item.sub}</div>
+        </div>
+      `).join("");
+
+      // Semáforo de Alertas
+      const stylesAlert = {
+        critico: "bg-red-50 border-red-200 border-l-red-600 text-red-900",
+        alerta: "bg-amber-50 border-amber-200 border-l-amber-500 text-amber-900",
+        ok: "bg-emerald-50 border-emerald-200 border-l-emerald-600 text-emerald-900"
+      };
+      document.getElementById("alertsList").innerHTML = a.alertas.map(al => `
+        <div class="rounded-xl border border-l-4 p-3 ${stylesAlert[al.nivel]}">
+          <div class="text-xs sm:text-sm font-bold">${al.titulo}</div>
+          <div class="text-xs opacity-90 mt-0.5">${al.detalle}</div>
+        </div>
+      `).join("");
+
+      // Recomendaciones
+      document.getElementById("recsList").innerHTML = a.recomendaciones.map(r => `<li class="leading-relaxed">${r}</li>`).join("");
+
+      // Selector de día para Zoom 5 min
+      const zoomSel = document.getElementById("zoomDaySelect");
+      zoomSel.innerHTML = a.daily.map(d =>
+        `<option value="${d.dateKey}" ${d.dateKey === k.peakDayKey ? "selected" : ""}>${d.Fecha} (${d.Dia})${d.dateKey === k.peakDayKey ? " — Día Pico" : ""}</option>`
+      ).join("");
+
+      renderCharts();
+      renderMonthly();
+    }
+
+    function destroyChart(key) {
+      if (state.charts[key]) {
+        state.charts[key].destroy();
+        delete state.charts[key];
+      }
+    }
+
+    function renderCharts() {
+      const a = state.analysis;
+      if (!a) return;
+      const df = a.df;
+      const hours = Array.from({ length: 24 }, (_, i) => i);
+      const hourLabels = hours.map(h => `${pad2(h)}h`);
+
+      // Helpers por hora
+      const byHour = hours.map(h => df.filter(r => r.hr === h));
+      const hMean = col => byHour.map(arr => {
+        const th = arr.reduce((s, r) => s + r.dt_h, 0);
+        return th > 0 ? arr.reduce((s, r) => s + r[col] * r.dt_h, 0) / th : null;
+      });
+      const hQuant = (col, q) => byHour.map(arr => arr.length ? percentile(arr.map(r => r[col]), q) : null);
+
+      // 1A. Perfil Horario Promedio + P10-P90
+      destroyChart("hourlyProfile");
+      state.charts.hourlyProfile = new Chart(document.getElementById("chartHourlyProfile"), {
+        type: "line",
+        data: {
+          labels: hourLabels,
+          datasets: [
+            { label: "P90 (kW)", data: hQuant("P_tot", 90), borderColor: "transparent", backgroundColor: "rgba(59,130,246,0.16)", fill: "+1", pointRadius: 0 },
+            { label: "P10 (kW)", data: hQuant("P_tot", 10), borderColor: "transparent", fill: false, pointRadius: 0 },
+            { label: "Potencia Promedio (kW)", data: hMean("P_tot"), borderColor: "#1D4ED8", backgroundColor: "#1D4ED8", borderWidth: 2.5, tension: 0.25, pointRadius: 3 },
+            { label: `Umbral Activo (${fmtNum(a.kpis.pThresh, 1)} kW)`, data: hours.map(() => a.kpis.pThresh), borderColor: "#64748B", borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: { y: { beginAtZero: true, title: { display: true, text: "kW" } } }
+        }
+      });
+
+      // 1B. Consumo Diario Medido
+      const dayLabels = a.daily.map(d => `${d.Fecha.slice(0, 5)} (${d.Dia})`);
+      destroyChart("dailyKwh");
+      state.charts.dailyKwh = new Chart(document.getElementById("chartDailyKwh"), {
+        type: "bar",
+        data: {
+          labels: dayLabels,
+          datasets: [
+            {
+              label: "Energía Diaria (kWh)",
+              data: a.daily.map(d => Number(d.kwh.toFixed(1))),
+              backgroundColor: a.daily.map(d => d.Completo ? "#1E40AF" : "#94A3B8"),
+              borderRadius: 6
+            },
+            {
+              type: "line",
+              label: `Media Norm. 24h (${fmtNum(a.kpis.kwhDiaNorm, 0)} kWh)`,
+              data: a.daily.map(() => Number(a.kpis.kwhDiaNorm.toFixed(1))),
+              borderColor: "#DC2626", borderDash: [6, 4], borderWidth: 2, pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: { y: { beginAtZero: true, title: { display: true, text: "kWh" } } }
+        }
+      });
+
+      // Downsampling inteligente si hay > 1000 puntos para fluidez en móvil
+      const step = Math.max(1, Math.floor(df.length / 600));
+      const sLabels = [], sP5 = [], sPR = [], sPS = [], sPT = [], sP95 = [];
+      for (let i = 0; i < df.length; i += step) {
+        const r = df[i];
+        if (r.esCorte) {
+          sLabels.push("Corte");
+          sP5.push(null); sPR.push(null); sPS.push(null); sPT.push(null); sP95.push(a.kpis.pP95);
+        }
+        sLabels.push(`${pad2(r.dt.getDate())}/${pad2(r.dt.getMonth() + 1)} ${pad2(r.dt.getHours())}:${pad2(r.dt.getMinutes())}`);
+        sP5.push(Number(r.P_tot.toFixed(2)));
+        sPR.push(Number(r.P_R.toFixed(2)));
+        sPS.push(Number(r.P_S.toFixed(2)));
+        sPT.push(Number(r.P_T.toFixed(2)));
+        sP95.push(Number(a.kpis.pP95.toFixed(2)));
+      }
+
+      // 2A. Serie temporal Demanda
+      destroyChart("demandSeries");
+      state.charts.demandSeries = new Chart(document.getElementById("chartDemandSeries"), {
+        type: "line",
+        data: {
+          labels: sLabels,
+          datasets: [
+            { label: "Potencia 5 min (kW)", data: sP5, borderColor: "#2563EB", borderWidth: 1.4, pointRadius: 0, spanGaps: false },
+            { label: `Percentil 95 (${fmtNum(a.kpis.pP95)} kW)`, data: sP95, borderColor: "#D97706", borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: { x: { ticks: { maxTicksLimit: 10 } }, y: { beginAtZero: true, title: { display: true, text: "kW" } } }
+        }
+      });
+
+      // 2B. Picos Diarios (5m vs 15m)
+      destroyChart("dailyPeaks");
+      state.charts.dailyPeaks = new Chart(document.getElementById("chartDailyPeaks"), {
+        type: "bar",
+        data: {
+          labels: dayLabels,
+          datasets: [
+            { label: "Pico 5 min (kW)", data: a.daily.map(d => Number(d.P_max.toFixed(2))), backgroundColor: "#60A5FA", borderRadius: 4 },
+            { label: "Pico 15 min Fact. (kW)", data: a.daily.map(d => Number(d.P_15m_max.toFixed(2))), backgroundColor: "#1E3A8A", borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: { y: { beginAtZero: true, title: { display: true, text: "kW" } } }
+        }
+      });
+
+      // 2C. Pico Diario por Fase
+      destroyChart("dailyPhasePeaks");
+      state.charts.dailyPhasePeaks = new Chart(document.getElementById("chartDailyPhasePeaks"), {
+        type: "bar",
+        data: {
+          labels: dayLabels,
+          datasets: [
+            { label: "Pico Fase R (kW)", data: a.daily.map(d => Number(d.P_R_max.toFixed(2))), backgroundColor: "#2563EB", borderRadius: 4 },
+            { label: "Pico Fase S (kW)", data: a.daily.map(d => Number(d.P_S_max.toFixed(2))), backgroundColor: "#10B981", borderRadius: 4 },
+            { label: "Pico Fase T (kW)", data: a.daily.map(d => Number(d.P_T_max.toFixed(2))), backgroundColor: "#DC2626", borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: { y: { beginAtZero: true, title: { display: true, text: "kW" } } }
+        }
+      });
+
+      // 3A. Potencia Activa por Fase (Serie completa)
+      destroyChart("phaseSeries");
+      state.charts.phaseSeries = new Chart(document.getElementById("chartPhaseSeries"), {
+        type: "line",
+        data: {
+          labels: sLabels,
+          datasets: [
+            { label: "Fase R (kW)", data: sPR, borderColor: "#2563EB", borderWidth: 1.3, pointRadius: 0, spanGaps: false },
+            { label: "Fase S (kW)", data: sPS, borderColor: "#10B981", borderWidth: 1.3, pointRadius: 0, spanGaps: false },
+            { label: "Fase T (kW)", data: sPT, borderColor: "#DC2626", borderWidth: 1.5, pointRadius: 0, spanGaps: false }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: { x: { ticks: { maxTicksLimit: 10 } }, y: { beginAtZero: true, title: { display: true, text: "kW" } } }
+        }
+      });
+
+      // 3B. Zoom 5 a 5 min del día seleccionado
+      renderPhaseZoomChart();
+
+      // 4A. Corriente Horaria por Fase
+      destroyChart("hourlyCurrent");
+      state.charts.hourlyCurrent = new Chart(document.getElementById("chartHourlyCurrent"), {
+        type: "line",
+        data: {
+          labels: hourLabels,
+          datasets: [
+            { label: "Fase R (A)", data: hMean("I_R"), borderColor: "#2563EB", borderWidth: 2, pointRadius: 2 },
+            { label: "Fase S (A)", data: hMean("I_S"), borderColor: "#10B981", borderWidth: 2, pointRadius: 2 },
+            { label: "Fase T (A)", data: hMean("I_T"), borderColor: "#DC2626", borderWidth: 2, pointRadius: 2 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } } },
+          scales: { y: { beginAtZero: true, title: { display: true, text: "Amperes [A]" } } }
+        }
+      });
+
+      // 4B. Factor de Potencia Horario
+      const pfDispH = byHour.map(arr => {
+        const ep = arr.reduce((s, r) => s + r.P_tot * r.dt_h, 0);
+        const eq = arr.reduce((s, r) => s + Math.max(0, r.Q_tot) * r.dt_h, 0);
+        return ep > 0 ? Number((ep / Math.hypot(ep, eq)).toFixed(3)) : null;
+      });
+      const pfTrueH = byHour.map(arr => {
+        const ep = arr.reduce((s, r) => s + r.P_tot * r.dt_h, 0);
+        const es = arr.reduce((s, r) => s + r.S_vi * r.dt_h, 0);
+        return es > 0 ? Number((ep / es).toFixed(3)) : null;
+      });
+      const umb = Number(state.tariff.reactiva.umbral_cos_phi) || 0.95;
+
+      destroyChart("hourlyPF");
+      state.charts.hourlyPF = new Chart(document.getElementById("chartHourlyPF"), {
+        type: "line",
+        data: {
+          labels: hourLabels,
+          datasets: [
+            { label: "cos φ (Desp.)", data: pfDispH, borderColor: "#0F766E", borderWidth: 2.2, pointRadius: 2 },
+            { label: "FP Real (V·I)", data: pfTrueH, borderColor: "#7C3AED", borderDash: [4, 3], borderWidth: 1.8, pointRadius: 2 },
+            { label: `Objetivo (${fmtNum(umb, 2)})`, data: hours.map(() => umb), borderColor: "#16A34A", borderDash: [3, 3], borderWidth: 1.4, pointRadius: 0 },
+            { label: "Crítico (0,85)", data: hours.map(() => 0.85), borderColor: "#DC2626", borderDash: [3, 3], borderWidth: 1.4, pointRadius: 0 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } } },
+          scales: { y: { min: Math.min(0.7, Math.floor((Math.min(...[...pfDispH, ...pfTrueH].filter(v => v != null), 1) - 0.02) * 20) / 20), max: 1.0, title: { display: true, text: "FP" } } }
+        }
+      });
+
+      // 4C. Calidad de Tensión por Fase (Mín, Prom, Máx)
+      destroyChart("voltageQuality");
+      state.charts.voltageQuality = new Chart(document.getElementById("chartVoltageQuality"), {
+        type: "bar",
+        data: {
+          labels: ["Fase R", "Fase S", "Fase T"],
+          datasets: [
+            { label: "Mín (V)", data: a.fases.map(f => Number(f.V_Min.toFixed(1))), backgroundColor: "#93C5FD", borderRadius: 4 },
+            { label: "Prom (V)", data: a.fases.map(f => Number(f.V_Prom.toFixed(1))), backgroundColor: "#1D4ED8", borderRadius: 4 },
+            { label: "Máx (V)", data: a.fases.map(f => Number(f.V_Max.toFixed(1))), backgroundColor: "#F87171", borderRadius: 4 },
+            { type: "line", label: "+5% (231 V)", data: [231, 231, 231], borderColor: "#D97706", borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 },
+            { type: "line", label: "-5% (209 V)", data: [209, 209, 209], borderColor: "#D97706", borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } } },
+          scales: { y: { min: 195, max: 245, title: { display: true, text: "Volts [V]" } } }
+        }
+      });
+    }
+
+    function renderPhaseZoomChart() {
+      const a = state.analysis;
+      if (!a) return;
+      const dayKey = document.getElementById("zoomDaySelect").value || a.kpis.peakDayKey;
+      const sub = a.df.filter(r => r.dateKey === dayKey);
+      destroyChart("phaseZoom");
+      state.charts.phaseZoom = new Chart(document.getElementById("chartPhaseZoom"), {
+        type: "line",
+        data: {
+          labels: sub.map(r => `${pad2(r.dt.getHours())}:${pad2(r.dt.getMinutes())}`),
+          datasets: [
+            { label: "Fase R (kW)", data: sub.map(r => Number(r.P_R.toFixed(2))), borderColor: "#2563EB", borderWidth: 1.8, pointRadius: 1.5 },
+            { label: "Fase S (kW)", data: sub.map(r => Number(r.P_S.toFixed(2))), borderColor: "#10B981", borderWidth: 1.8, pointRadius: 1.5 },
+            { label: "Fase T (kW)", data: sub.map(r => Number(r.P_T.toFixed(2))), borderColor: "#DC2626", borderWidth: 2.0, pointRadius: 1.5 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: { x: { ticks: { maxTicksLimit: 12 } }, y: { beginAtZero: true, title: { display: true, text: "kW (5 min)" } } }
+        }
+      });
+    }
+
+    // =========================================================================
+    // RENDER PESTAÑA 2: SIMULADOR UNIVERSAL v2.0
+    // =========================================================================
+    function renderPresets() {
+      const wrap = document.getElementById("presetButtons");
+      wrap.innerHTML = PRESETS.map(pr => `
+        <button type="button" data-preset="${pr.id}"
+          class="preset-btn text-xs font-semibold px-3 py-2 rounded-xl border transition ${state.activePresetId === pr.id ? "bg-blue-700 text-white border-blue-700 shadow-sm" : "bg-slate-50 hover:bg-blue-50 text-slate-700 border-slate-200"}">
+          ${pr.label}
+        </button>
+      `).join("");
+      wrap.querySelectorAll(".preset-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const found = PRESETS.find(p => p.id === btn.dataset.preset);
+          if (!found) return;
+          state.activePresetId = found.id;
+          state.tariff = structuredClone(found.schema);
+          recomputeAll();
+          showToast(`Preset aplicado: ${found.label}`, "info");
+        });
+      });
+    }
+
+    function renderSimuladorUI() {
+      renderPresets();
+      const t = state.tariff;
+      document.getElementById("simDistribuidora").value = t.perfil.distribuidora || "";
+      document.getElementById("simCategoria").value = t.perfil.categoria_tarifaria || "";
+      document.getElementById("simMoneda").value = t.perfil.moneda || "ARS";
+      document.getElementById("simTipoCambio").value = t.perfil.tipo_cambio_referencial ?? 1200;
+
+      document.getElementById("simModoEnergia").value = t.energia.modo;
+      document.getElementById("simCargoFijo").value = t.cargos_fijos.cargo_fijo_mensual ?? 0;
+      document.getElementById("simTarifaPlana").value = t.energia.tarifa_plana_kwh ?? 0;
+      document.getElementById("simTarifaPunta").value = t.energia.tarifa_punta_kwh ?? 0;
+      document.getElementById("simTarifaResto").value = t.energia.tarifa_resto_kwh ?? 0;
+      document.getElementById("simTarifaValle").value = t.energia.tarifa_valle_kwh ?? 0;
+
+      document.getElementById("wrapTarifaPlana").classList.toggle("hidden", t.energia.modo !== "plana");
+      document.getElementById("wrapTarifasBandas").classList.toggle("hidden", t.energia.modo === "plana");
+
+      document.getElementById("simModoPotencia").value = t.potencia.modo;
+      document.getElementById("simPotContratada").value = t.potencia.potencia_contratada_kw ?? 0;
+      document.getElementById("chkSubmedidor").checked = Number(t.potencia.potencia_contratada_kw) === 0;
+      document.getElementById("simCargoPotContr").value = t.potencia.cargo_potencia_contratada_kw ?? 0;
+      document.getElementById("simCargoPotAdq").value = t.potencia.cargo_potencia_adquirida_kw ?? 0;
+      document.getElementById("simRecargoExc").value = t.potencia.recargo_exceso_potencia_pct ?? 50;
+      document.getElementById("simRecargoExc50").value = t.potencia.recargo_exceso_mayor_50pct ?? 100;
+      document.getElementById("simCargoPotPico").value = t.potencia.cargo_potencia_pico_kw ?? 0;
+      document.getElementById("simCargoPotFPico").value = t.potencia.cargo_potencia_fuera_pico_kw ?? 0;
+      document.getElementById("wrapPotPicoFP").classList.toggle("hidden", t.potencia.modo !== "pico_y_fuera_pico");
+
+      document.getElementById("simModoReactiva").value = t.reactiva.modo;
+      document.getElementById("simUmbralCos").value = t.reactiva.umbral_cos_phi ?? 0.95;
+      document.getElementById("simUmbralTg").value = t.reactiva.umbral_tg_phi ?? 0.329;
+      document.getElementById("simTarifaKvarh").value = t.reactiva.tarifa_kvarh_excedente ?? 0;
+      document.getElementById("simRecargoFP").value = t.reactiva.recargo_fp_pct ?? 0;
+
+      // Lista Impuestos
+      const taxWrap = document.getElementById("taxesList");
+      taxWrap.innerHTML = (t.impuestos_porcentuales_sobre_subtotal || []).map((imp, idx) => `
+        <div class="flex items-center gap-2 text-xs">
+          <input type="text" value="${imp.nombre}" data-tax-name="${idx}" class="flex-1 rounded-xl border border-slate-300 px-2.5 py-1.5" />
+          <input type="number" step="0.001" value="${imp.porcentaje}" data-tax-pct="${idx}" class="w-24 rounded-xl border border-slate-300 px-2.5 py-1.5 text-right tabular-nums" />
+          <span class="text-slate-500 font-semibold">%</span>
+          <button type="button" data-tax-del="${idx}" aria-label="Eliminar impuesto" class="p-1.5 rounded-lg text-red-600 hover:bg-red-50">✕</button>
+        </div>
+      `).join("");
+
+      taxWrap.querySelectorAll("[data-tax-name]").forEach(el => {
+        el.addEventListener("input", () => { t.impuestos_porcentuales_sobre_subtotal[el.dataset.taxName].nombre = el.value; recomputeAll(); });
+      });
+      taxWrap.querySelectorAll("[data-tax-pct]").forEach(el => {
+        el.addEventListener("change", () => { t.impuestos_porcentuales_sobre_subtotal[el.dataset.taxPct].porcentaje = Number(el.value) || 0; recomputeAll(); });
+      });
+      taxWrap.querySelectorAll("[data-tax-del]").forEach(el => {
+        el.addEventListener("click", () => { t.impuestos_porcentuales_sobre_subtotal.splice(Number(el.dataset.taxDel), 1); recomputeAll(); });
+      });
+
+      // Lista No Gravados
+      const ngWrap = document.getElementById("noGravList");
+      const ngs = t.cargos_fijos.otros_cargos_fijos_no_gravados || [];
+      ngWrap.innerHTML = ngs.length ? ngs.map((ng, idx) => `
+        <div class="flex items-center gap-2 text-xs">
+          <input type="text" value="${ng.nombre}" data-ng-name="${idx}" class="flex-1 rounded-xl border border-slate-300 px-2.5 py-1.5" />
+          <input type="number" step="0.01" value="${ng.importe}" data-ng-val="${idx}" class="w-28 rounded-xl border border-slate-300 px-2.5 py-1.5 text-right tabular-nums" />
+          <button type="button" data-ng-del="${idx}" aria-label="Eliminar cargo" class="p-1.5 rounded-lg text-red-600 hover:bg-red-50">✕</button>
+        </div>
+      `).join("") : `<p class="text-xs text-slate-400 italic">Sin cargos fijos no gravados configurados.</p>`;
+
+      ngWrap.querySelectorAll("[data-ng-name]").forEach(el => {
+        el.addEventListener("input", () => { t.cargos_fijos.otros_cargos_fijos_no_gravados[el.dataset.ngName].nombre = el.value; recomputeAll(); });
+      });
+      ngWrap.querySelectorAll("[data-ng-val]").forEach(el => {
+        el.addEventListener("change", () => { t.cargos_fijos.otros_cargos_fijos_no_gravados[el.dataset.ngVal].importe = Number(el.value) || 0; recomputeAll(); });
+      });
+      ngWrap.querySelectorAll("[data-ng-del]").forEach(el => {
+        el.addEventListener("click", () => { t.cargos_fijos.otros_cargos_fijos_no_gravados.splice(Number(el.dataset.ngDel), 1); recomputeAll(); });
+      });
+
+      // Vista Factura Oficial
+      document.getElementById("billDistName").textContent = t.perfil.distribuidora;
+      document.getElementById("billBadgeCat").textContent = t.perfil.categoria_tarifaria;
+      const a = state.analysis;
+      if (!a) {
+        document.getElementById("billDeviceSub").textContent = "Cargando mediciones…";
+        document.getElementById("billSavingsCard").classList.add("hidden");
+        return;
+      }
+
+      const c = a.costos;
+      document.getElementById("billDeviceSub").textContent = `Medidor: ${a.nombre} · ${fmtNum(c.kwhTot30)} kWh/mes`;
+      document.getElementById("billBody").innerHTML = `
+        <div class="divide-y divide-slate-100 text-xs">
+          ${c.filasFactura.map(f => {
+            const cls = f.highlight === "total"
+              ? "bg-blue-900 text-white font-extrabold rounded-xl px-3 py-2.5 mt-2"
+              : f.highlight === "sub"
+                ? "bg-blue-50 text-slate-900 font-bold px-2 py-2"
+                : "px-2 py-1.5 text-slate-700";
+            return `
+              <div class="flex items-center justify-between gap-2 ${cls}">
+                <div class="min-w-0">
+                  <div class="truncate">${f.concepto}</div>
+                  <div class="text-[11px] ${f.highlight === "total" ? "text-blue-200" : "text-slate-400"}">${f.detalle}</div>
+                </div>
+                <div class="tabular-nums whitespace-nowrap font-semibold">${fmtNum(f.importe)} ${c.mon}</div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+        <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-center text-xs">
+          <div class="bg-slate-50 rounded-xl p-2">
+            <div class="text-slate-500">Costo Medio Neto</div>
+            <div class="font-bold text-slate-900 tabular-nums">${fmtNum(c.unitarioNeto)} ${c.mon}/kWh</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2">
+            <div class="text-slate-500">Costo Medio Final</div>
+            <div class="font-bold text-blue-900 tabular-nums">${fmtNum(c.unitarioFinal)} ${c.mon}/kWh</div>
+          </div>
+        </div>
+      `;
+
+      const savCard = document.getElementById("billSavingsCard");
+      if (c.ahorroFpFinal > 0) {
+        savCard.classList.remove("hidden");
+        document.getElementById("billSavingsAmount").textContent = `${fmtNum(c.ahorroFpFinal)} ${c.mon} / mes`;
+        document.getElementById("billSavingsSub").textContent = `Corrigiendo el Factor de Potencia a ≥ ${fmtNum(t.reactiva.umbral_cos_phi, 2)} (incluye ahorro en impuestos asociados).`;
+      } else {
+        savCard.classList.add("hidden");
+      }
+    }
+
+    // Bindings de inputs del Simulador
+    function bindSimInputs() {
+      const bind = (id, fn) => {
+        document.getElementById(id).addEventListener("change", e => {
+          state.activePresetId = null;
+          fn(e.target);
+          recomputeAll();
+        });
+      };
+      bind("simDistribuidora", el => state.tariff.perfil.distribuidora = el.value);
+      bind("simCategoria", el => state.tariff.perfil.categoria_tarifaria = el.value);
+      bind("simMoneda", el => state.tariff.perfil.moneda = el.value);
+      bind("simTipoCambio", el => state.tariff.perfil.tipo_cambio_referencial = Number(el.value) || 1200);
+      bind("simModoEnergia", el => state.tariff.energia.modo = el.value);
+      bind("simCargoFijo", el => state.tariff.cargos_fijos.cargo_fijo_mensual = Number(el.value) || 0);
+      bind("simTarifaPlana", el => state.tariff.energia.tarifa_plana_kwh = Number(el.value) || 0);
+      bind("simTarifaPunta", el => state.tariff.energia.tarifa_punta_kwh = Number(el.value) || 0);
+      bind("simTarifaResto", el => state.tariff.energia.tarifa_resto_kwh = Number(el.value) || 0);
+      bind("simTarifaValle", el => state.tariff.energia.tarifa_valle_kwh = Number(el.value) || 0);
+      bind("simModoPotencia", el => state.tariff.potencia.modo = el.value);
+      bind("simPotContratada", el => state.tariff.potencia.potencia_contratada_kw = Number(el.value) || 0);
+      bind("simCargoPotContr", el => state.tariff.potencia.cargo_potencia_contratada_kw = Number(el.value) || 0);
+      bind("simCargoPotAdq", el => state.tariff.potencia.cargo_potencia_adquirida_kw = Number(el.value) || 0);
+      bind("simRecargoExc", el => state.tariff.potencia.recargo_exceso_potencia_pct = Number(el.value) || 0);
+      bind("simRecargoExc50", el => state.tariff.potencia.recargo_exceso_mayor_50pct = Number(el.value) || 0);
+      bind("simCargoPotPico", el => state.tariff.potencia.cargo_potencia_pico_kw = Number(el.value) || 0);
+      bind("simCargoPotFPico", el => state.tariff.potencia.cargo_potencia_fuera_pico_kw = Number(el.value) || 0);
+      bind("simModoReactiva", el => state.tariff.reactiva.modo = el.value);
+      bind("simUmbralCos", el => {
+        const v = Number(el.value) || 0.95;
+        state.tariff.reactiva.umbral_cos_phi = v;
+        if (v > 0.1 && v < 1) state.tariff.reactiva.umbral_tg_phi = Number(Math.tan(Math.acos(v)).toFixed(3));
+      });
+      bind("simUmbralTg", el => state.tariff.reactiva.umbral_tg_phi = Number(el.value) || 0.329);
+      bind("simTarifaKvarh", el => state.tariff.reactiva.tarifa_kvarh_excedente = Number(el.value) || 0);
+      bind("simRecargoFP", el => state.tariff.reactiva.recargo_fp_pct = Number(el.value) || 0);
+
+      document.getElementById("chkSubmedidor").addEventListener("change", e => {
+        state.tariff.potencia.potencia_contratada_kw = e.target.checked ? 0 : 72;
+        recomputeAll();
+      });
+      document.getElementById("btnAddTax").addEventListener("click", () => {
+        state.tariff.impuestos_porcentuales_sobre_subtotal.push({ nombre: "Nuevo Impuesto", porcentaje: 0 });
+        recomputeAll();
+      });
+      document.getElementById("btnAddNoGrav").addEventListener("click", () => {
+        state.tariff.cargos_fijos.otros_cargos_fijos_no_gravados.push({ nombre: "Nuevo Cargo Fijo", importe: 0 });
+        recomputeAll();
+      });
+    }
+
+    // =========================================================================
+    // RENDER PESTAÑA 3: TABLAS DETALLADAS Y CALIDAD
+    // =========================================================================
+    function buildTable(headers, rows) {
+      return `
+        <table class="w-full text-xs text-left border-collapse">
+          <thead class="bg-slate-900 text-white">
+            <tr>${headers.map(h => `<th class="px-3 py-2.5 whitespace-nowrap font-semibold">${h}</th>`).join("")}</tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            ${rows.map(r => `<tr class="hover:bg-slate-50">${r.map(c => `<td class="px-3 py-2 whitespace-nowrap tabular-nums ${c.cls || ""}">${c.val}</td>`).join("")}</tr>`).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderTables() {
+      const a = state.analysis;
+      if (!a) return;
+      const mon = state.tariff.perfil.moneda;
+
+      // 1. Por Fase
+      document.getElementById("tblFasesWrap").innerHTML = buildTable(
+        ["Fase", "Energía (kWh)", "Part. (%)", "React. Ind.", "FP Desp.", "FP Real", "Pico 5m (kW)", "I Prom (A)", "I Máx (A)", "V Prom (V)", "V Mín (V)", "V Máx (V)", "% V<209V", "% V>231V", "% Fuera ±8%"],
+        a.fases.map(f => [
+          { val: f.Fase, cls: "font-bold text-slate-900" },
+          { val: fmtNum(f.Energia_kWh), cls: "text-right" },
+          { val: fmtNum(f.Participacion_pct), cls: "text-right" },
+          { val: fmtNum(f.Reactiva_Ind), cls: "text-right" },
+          { val: fmtNum(f.FP_Desp, 3), cls: `text-right font-bold ${f.FP_Desp < 0.85 ? "bg-red-100 text-red-800" : f.FP_Desp < 0.95 ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}` },
+          { val: fmtNum(f.FP_Real, 3), cls: "text-right" },
+          { val: fmtNum(f.Pico_5m), cls: "text-right" },
+          { val: fmtNum(f.I_Prom, 1), cls: "text-right" },
+          { val: fmtNum(f.I_Max, 1), cls: "text-right" },
+          { val: fmtNum(f.V_Prom, 1), cls: "text-right" },
+          { val: fmtNum(f.V_Min, 1), cls: "text-right" },
+          { val: fmtNum(f.V_Max, 1), cls: "text-right" },
+          { val: fmtNum(f.Pct_V_Lt209), cls: "text-right" },
+          { val: fmtNum(f.Pct_V_Gt231), cls: `text-right font-bold ${f.Pct_V_Gt231 >= 10 ? "bg-red-100 text-red-800" : f.Pct_V_Gt231 >= 2 ? "bg-amber-100 text-amber-800" : ""}` },
+          { val: fmtNum(f.Pct_Out8), cls: "text-right" }
+        ])
+      );
+
+      // 2. Regímenes
+      document.getElementById("tblRegimenesWrap").innerHTML = buildTable(
+        ["Régimen", "Horas", "% Tiempo", "P Prom (kW)", "FP Ind.", "I_R (A)", "I_S (A)", "I_T (A)", "Desbalance I (%)", "Brecha ΔI (A)", "Desbalance V (%)"],
+        a.regimenes.map(r => [
+          { val: r.Regimen, cls: "font-semibold text-slate-900" },
+          { val: fmtNum(r.Horas), cls: "text-right" },
+          { val: fmtNum(r.Pct_Tiempo, 1), cls: "text-right" },
+          { val: fmtNum(r.P_Prom), cls: "text-right" },
+          { val: fmtNum(r.FP_Ind, 3), cls: "text-right" },
+          { val: fmtNum(r.I_R, 1), cls: "text-right" },
+          { val: fmtNum(r.I_S, 1), cls: "text-right" },
+          { val: fmtNum(r.I_T, 1), cls: "text-right" },
+          { val: fmtNum(r.Desb_I, 1), cls: `text-right font-bold ${r.Desb_I > 15 ? "bg-red-100 text-red-800" : r.Desb_I > 10 ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}` },
+          { val: fmtNum(r.Brecha_I, 1), cls: "text-right" },
+          { val: fmtNum(r.Desb_V, 2), cls: "text-right" }
+        ])
+      );
+
+      // 3. Bandas
+      document.getElementById("tblBandasWrap").innerHTML = buildTable(
+        ["Banda Horaria", "kWh Med.", "Horas", "% Crudo", "P Prom (kW)", "kWh/d Norm.", "% Norm. 24h"],
+        a.bandas.map(b => [
+          { val: b.Banda, cls: "font-semibold text-slate-900" },
+          { val: fmtNum(b.kWh_Med), cls: "text-right" },
+          { val: fmtNum(b.Horas_Med), cls: "text-right" },
+          { val: fmtNum(b.Pct_Crudo), cls: "text-right" },
+          { val: fmtNum(b.P_Prom), cls: "text-right" },
+          { val: fmtNum(b.kWh_Dia_Norm), cls: "text-right font-bold" },
+          { val: fmtNum(b.Pct_Norm), cls: "text-right font-bold text-blue-800" }
+        ])
+      );
+
+      // 4. Cortes
+      document.getElementById("tblCortesWrap").innerHTML = a.dropouts.length
+        ? buildTable(
+            ["Inicio Corte", "Reconexión", "Perdida (h)", "Salto (min)"],
+            a.dropouts.map(d => [
+              { val: d["Inicio Corte"] },
+              { val: d["Reconexión"] },
+              { val: fmtNum(d["Duración Perdida (h)"]), cls: "text-right font-bold text-red-700" },
+              { val: fmtNum(d["Saltos (min)"], 1), cls: "text-right" }
+            ])
+          )
+        : `<p class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-3 font-semibold">Sin cortes de telemetría mayores a 15 minutos.</p>`;
+
+      // 5. Diario
+      document.getElementById("tblDiarioWrap").innerHTML = buildTable(
+        ["Fecha", "Día", "Horas", "Tipo", "Energía (kWh)", `Costo Energía Neto (${mon})`, "Pico 5m (kW)", "Pico 15m (kW)", "Pico R", "Pico S", "Pico T"],
+        a.daily.map(d => [
+          { val: d.Fecha, cls: "font-semibold" },
+          { val: d.Dia },
+          { val: fmtNum(d.horas), cls: "text-right" },
+          { val: d.Completo ? "Completo" : "Parcial", cls: d.Completo ? "text-emerald-700 font-semibold" : "text-slate-500" },
+          { val: fmtNum(d.kwh), cls: "text-right font-bold" },
+          { val: fmtNum(d.costoE), cls: "text-right" },
+          { val: fmtNum(d.P_max), cls: "text-right" },
+          { val: fmtNum(d.P_15m_max), cls: "text-right font-bold text-blue-900" },
+          { val: fmtNum(d.P_R_max), cls: "text-right" },
+          { val: fmtNum(d.P_S_max), cls: "text-right" },
+          { val: fmtNum(d.P_T_max), cls: "text-right" }
+        ])
+      );
+    }
+
+    // =========================================================================
+    // EXPORTACIONES: CSV POWER BI (45 COLS), EXCEL (7 HOJAS) Y JSON v2.0
+    // =========================================================================
+    function downloadBlob(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportPowerBICSV() {
+      const analyses = Object.values(state.allAnalyses);
+      if (!analyses.length) return;
+      const t = state.tariff;
+      const umbFp = Number(t.reactiva.umbral_cos_phi) || 0.95;
+
+      const headers = [
+        "Dispositivo","Archivo_Origen","Distribuidora","Categoria_Tarifaria","Fecha_Hora_Local","Fecha","Anio","Mes","Dia_Semana","Hora",
+        "Bloque_15min","Banda_Horaria","Regimen_Operativo","Corte_Telemetria_Previo","dt_h","P_Total_kW","Q_Total_kVAr","S_PQ_kVA","S_VI_kVA",
+        "Energia_Activa_kWh","Energia_Reactiva_Ind_kVArh","Energia_Reactiva_Cap_kVArh","P_R_kW","P_S_kW","P_T_kW","Q_R_kVAr","Q_S_kVAr","Q_T_kVAr",
+        "V_R_V","V_S_V","V_T_V","I_R_A","I_S_A","I_T_A","FP_Desplazamiento","FP_Real","Desbalance_I_pct","Brecha_I_A","Desbalance_V_pct",
+        "Alerta_FP","Alerta_Tension","Moneda","Modo_Energia","Tarifa_Energia_Unit","Costo_Energia_Neto_Est"
+      ];
+
+      const lines = [headers.join(",")];
+      const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+
+      for (const a of analyses) {
+        for (const r of a.df) {
+          const vMin = Math.min(r.V_R, r.V_S, r.V_T);
+          const vMax = Math.max(r.V_R, r.V_S, r.V_T);
+          const alV = (vMin < V_LOW_8 || vMax > V_HIGH_8) ? "Fuera ±8%" : (vMin < V_LOW_5 || vMax > V_HIGH_5) ? "Fuera ±5%" : "OK";
+          const alFP = r.PF_disp < 0.85 ? "Crítico (<0.85)" : r.PF_disp < umbFp ? `Alerta (<${umbFp.toFixed(2)})` : "OK";
+          const bMin = Math.floor(r.dt.getMinutes() / 15) * 15;
+          const bDate = new Date(r.dt.getFullYear(), r.dt.getMonth(), r.dt.getDate(), r.dt.getHours(), bMin, 0);
+          const bandaNom = r.bandaKey === "punta" ? "Punta" : r.bandaKey === "valle" ? "Valle" : "Resto";
+
+          lines.push([
+            esc(a.nombre), esc(r.archivo), esc(t.perfil.distribuidora), esc(t.perfil.categoria_tarifaria),
+            esc(fmtDateTimeISO(r.dt)), esc(fmtDateISO(r.dt)), r.dt.getFullYear(), r.dt.getMonth() + 1,
+            esc(DIAS_ES[r.dt.getDay()]), r.hr, esc(fmtDateTimeISO(bDate)), esc(bandaNom), esc(r.regimen),
+            r.esCorte ? 1 : 0, r.dt_h.toFixed(6), r.P_tot.toFixed(4), r.Q_tot.toFixed(4), r.S_pq.toFixed(4), r.S_vi.toFixed(4),
+            r.kwh.toFixed(5), r.kvarh_ind.toFixed(5), r.kvarh_cap.toFixed(5),
+            r.P_R.toFixed(4), r.P_S.toFixed(4), r.P_T.toFixed(4), r.Q_R.toFixed(4), r.Q_S.toFixed(4), r.Q_T.toFixed(4),
+            r.V_R.toFixed(2), r.V_S.toFixed(2), r.V_T.toFixed(2), r.I_R.toFixed(2), r.I_S.toFixed(2), r.I_T.toFixed(2),
+            Number.isNaN(r.PF_disp) ? "" : r.PF_disp.toFixed(4), Number.isNaN(r.PF_true) ? "" : r.PF_true.toFixed(4),
+            Number.isNaN(r.I_imb) ? "" : r.I_imb.toFixed(2), r.I_spread.toFixed(2), Number.isNaN(r.V_imb) ? "" : r.V_imb.toFixed(2),
+            esc(alFP), esc(alV), esc(t.perfil.moneda), esc(t.energia.modo), r.tarifaUnit, r.costoEnergia.toFixed(5)
+          ].join(","));
+        }
+      }
+
+      downloadBlob("\uFEFF" + lines.join("\n"), "PowerBI_Argenplug_5min-v3.csv", "text/csv;charset=utf-8;");
+      showToast("CSV Power BI (45 columnas) descargado.", "success");
+    }
+
+    function exportExcelWorkbook() {
+      const a = state.analysis;
+      if (!a) return;
+      const wb = XLSX.utils.book_new();
+      const mon = state.tariff.perfil.moneda;
+
+      const resRows = Object.values(state.allAnalyses).map(x => ({
+        Dispositivo: x.nombre,
+        Inicio: x.kpis.inicio,
+        Fin: x.kpis.fin,
+        Registros: x.kpis.registros,
+        "Cobertura (%)": Number(x.kpis.cobertura.toFixed(2)),
+        "Energía Medida (kWh)": Number(x.kpis.eActMed.toFixed(2)),
+        "Diario Norm. (kWh/d)": Number(x.kpis.kwhDiaNorm.toFixed(2)),
+        "Proyección 30d (kWh)": Number(x.kpis.kwhMes30.toFixed(2)),
+        "Pico 5m (kW)": Number(x.kpis.pPeak5.toFixed(2)),
+        "Pico 15m Fijo (kW)": Number(x.kpis.pPeak15.toFixed(2)),
+        "Factor Carga (%)": Number(x.kpis.loadFactor.toFixed(2)),
+        "FP Desplazamiento": Number(x.kpis.pfDispW.toFixed(3)),
+        "FP Real": Number(x.kpis.pfTrueW.toFixed(3)),
+        [`Total Factura 30d (${mon})`]: Number(x.costos.totalFactura.toFixed(2))
+      }));
+
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(resRows), "Resumen_Ejecutivo");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(a.costos.filasFactura.map(f => ({
+        Concepto: f.concepto, Detalle: f.detalle, [`Importe (${mon})`]: Number(f.importe.toFixed(2))
+      }))), "Factura_Simulada");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(a.fases), "Por_Fase");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(a.regimenes), "Regimenes_Desbalance");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(a.bandas), "Bandas_Horarias");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(a.daily.map(d => ({
+        Fecha: d.Fecha, Dia: d.Dia, Horas: Number(d.horas.toFixed(2)), kWh: Number(d.kwh.toFixed(2)),
+        Pico_5m_kW: Number(d.P_max.toFixed(2)), Pico_15m_kW: Number(d.P_15m_max.toFixed(2))
+      }))), "Picos_Diarios");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(a.dropouts.length ? a.dropouts : [{ Estado: "Sin cortes > 15 min" }]), "Cortes_Telemetria");
+
+      XLSX.writeFile(wb, "KPIs_Argenplug_Resumen-v3.xlsx");
+      showToast("Libro Excel (7 hojas) descargado.", "success");
+    }
+
+    function exportTariffJSON(schema = state.tariff) {
+      const slug = (schema.perfil?.distribuidora || "tarifa").toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 24);
+      downloadBlob(JSON.stringify(schema, null, 2), `tarifas_${slug}_v2.json`, "application/json");
+      showToast("JSON Tarifario v2.0 descargado.", "success");
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN Y EVENTOS
+    // =========================================================================
+    document.addEventListener("DOMContentLoaded", async () => {
+      lucide.createIcons();
+      bindSimInputs();
+      renderSimuladorUI();
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      // Período
+      document.querySelectorAll(".period-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.periodDays = Number(btn.dataset.days);
+          aplicarPeriodo();
+        });
+      });
+
+      // Selector día Zoom 5 min
+      document.getElementById("zoomDaySelect").addEventListener("change", renderPhaseZoomChart);
+
+      // Exportaciones
+      document.getElementById("btnExportCSV").addEventListener("click", exportPowerBICSV);
+      document.getElementById("btnExportExcel").addEventListener("click", exportExcelWorkbook);
+      document.getElementById("btnExportJSONTop").addEventListener("click", () => exportTariffJSON());
+      document.getElementById("btnExportJSONSim").addEventListener("click", () => exportTariffJSON());
+      document.getElementById("btnPrintPDF").addEventListener("click", () => window.print());
+
+      // Importar JSON v2.0
+      document.getElementById("jsonImportInput").addEventListener("change", async e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        try {
+          const raw = JSON.parse(await f.text());
+          if (!raw.perfil || !raw.energia) throw new Error("El JSON no sigue el esquema v2.0.");
+          state.tariff = raw;
+          state.activePresetId = null;
+          recomputeAll();
+          showToast(`Tarifa "${raw.perfil.distribuidora}" importada correctamente.`, "success");
+        } catch (err) {
+          showToast(`Error al importar JSON: ${err.message}`, "error");
+        }
+        e.target.value = "";
+      });
+
+      // Datos automáticos
+      try {
+        const [meta, med] = window.__AES_DATA__
+          ? [window.__AES_DATA__.meta, window.__AES_DATA__.med]   // vista previa con datos embebidos
+          : await Promise.all([fetchJSON(DATA_URL), fetchJSON(MED_URL)]);
+        if (!med || !Array.isArray(med.t) || !med.t.length) throw new Error("todavía no hay mediciones de 5 min (esperá la próxima corrida del pipeline)");
+        state.meta = meta;
+        state.med = med;
+        TZ = med.zona_horaria || (meta && meta.zona_horaria) || TZ_DEF;
+        renderEstado();
+        renderPeriodAvail();
+        document.getElementById("loadingScreen").classList.add("hidden");
+        const pb = document.getElementById("periodBar");
+        pb.classList.remove("hidden"); pb.classList.add("flex");
+        const eb = document.getElementById("exportBar");
+        eb.classList.remove("hidden"); eb.classList.add("flex");
+        aplicarPeriodo();
+        switchTab("dashboard");
+        lucide.createIcons();
+      } catch (err) {
+        console.error(err);
+        document.getElementById("loadingSpinner").classList.add("hidden");
+        document.getElementById("loadingMsg").textContent = `No se pudieron cargar los datos: ${err.message}. Si abriste el archivo con doble clic, servilo desde GitHub Pages o con "python -m http.server".`;
+        switchTab("simulador");
+      }
+    });
+  </script>
 </body>
 </html>
