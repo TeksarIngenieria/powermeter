@@ -1,15 +1,22 @@
 # Monitoreo Powermeter · Teksar
 
-Página propia (GitHub Pages) con los datos del medidor Powermeter de **Argplugs producción**
-(St Brendans · Consumo Total, medidor 2669), descargados automáticamente de Powermate.
+Argenplug Energy Studio en línea (GitHub Pages) con los datos del medidor Powermeter de
+**Argplugs producción** (St Brendans · Consumo Total, medidor 2669), descargados automáticamente
+de Powermate cada 15 minutos. Mismo motor y gráficos que el Energy Studio v3.0 (KPIs, semáforo,
+plan de acción, simulador de factura y tablas), pero sin subir Excel: lee las mediciones de 5 min
+del pipeline. No incluye el Lector de facturas con IA (necesitaría una clave de API, que en una
+página pública quedaría expuesta).
 
 ```
-index.html                     dashboard (lee data.json)
-data.json                      lo genera el script; viene con un snapshot real del 17/12/2026
+index.html                     Energy Studio (lee data.json e historico/mediciones.json)
+vista.json                     opcional: qué tarjetas, gráficos y solapas se ocultan por defecto
+                               (se genera desde "Personalizar vista" → Descargar vista.json)
+data.json                      resumen: estado del medidor, tiempo real, energía mensual, proyección
 generar_datos_powermeter.py    descarga de la API y armado de data.json + histórico
 powermeter_config.json         medidor, ruta de login y URLs de los endpoints
-historico/                     histórico propio (potencia cada 5 min y resumen diario)
-.github/workflows/powermeter.yml   corre el script cada hora y commitea los cambios
+historico/                     histórico propio: mediciones_AAAA-MM.csv (P, Q, V, I por fase cada 5 min),
+                               mediciones.json (últimos 31 días, lo lee la página) y diario.csv
+.github/workflows/powermeter.yml   corre el script cada 15 minutos y commitea los cambios
 ```
 
 ## Puesta en marcha
@@ -49,8 +56,9 @@ python -m http.server 8000                                    # abrir http://loc
 ## Notas
 
 - El plan Inicial de Powermate guarda 7 días de datos instantáneos. El workflow va acumulando
-  la potencia de 5 min en `historico/potencia_AAAA-MM.csv` (≈ 0,3 MB por mes), así que el
-  histórico fino arranca el día que se pone en marcha.
+  las mediciones de 5 min en `historico/mediciones_AAAA-MM.csv` (≈ 0,8 MB por mes), así que el
+  histórico fino arranca el día que se pone en marcha. La página analiza hasta 30 días.
+- La tarifa elegida en el simulador queda guardada en el navegador de cada persona.
 - Si el repo es público, `data.json` y `historico/` también lo son. Para datos de clientes
   conviene un repo privado (Pages en repo privado necesita plan pago de GitHub) o aceptar
   que el link sea público.
