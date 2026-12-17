@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitoreo de consumo · Powermeter · Teksar</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/montserrat@5.0.19/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/montserrat@5.0.19/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/montserrat@5.0.19/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/montserrat@5.0.19/700.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ---------- Tokens ---------- */
+:root {
+  color-scheme: light;
+  --page: #f4f5f1;
+  --surface: #ffffff;
+  --ink: #191919;
+  --ink-2: #5f6157;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --hair: rgba(11,11,11,0.10);
+  --brand: #A8C81E;
+  --brand-dark: #8AA617;
+  --head: #111311;
+  --head-ink: #f2f4ea;
+  --head-ink-2: #a9ad9c;
+  /* serie única (consumo): verde Teksar oscurecido para 3:1 sobre blanco */
+  --s-main: #7a9410;
+  /* fases R / S / T: slots categóricos validados (CVD) */
+  --s-r: #257de0;
+  --s-s: #f47230;
+  --s-t: #00b894;
+  /* rampa secuencial verde (mapa de calor), de ~0 a máximo */
+  --q0: #f1f5e1; --q1: #dbe8a6; --q2: #bfd665; --q3: #A8C81E; --q4: #7f9a12; --q5: #56690a; --q6: #343f05;
+  --good: #0aac23; --warn: #fbb315; --crit: #dc3c3d;
+  --good-ink: #006c10; --warn-ink: #8a5a00; --crit-ink: #b42324;
+  --font: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --ink: #efefef;
+    --ink-2: #a3a596;
+    --grid: #303030;
+    --axis: #474747;
+    --hair: rgba(255,255,255,0.10);
+    --head: #000000;
+    --s-main: #95b31a;
+    --s-r: #338ced;
+    --s-s: #e76624;
+    --s-t: #00a888;
+    --q0: #23261a; --q1: #3a4614; --q2: #556a12; --q3: #7a9812; --q4: #9dbd1d; --q5: #c2dc4f; --q6: #e3f19a;
+    --good-ink: #53c556; --warn-ink: #fbb315; --crit-ink: #f07a7b;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+
+/* ---------- Encabezado ---------- */
+.top { background: var(--head); color: var(--head-ink); border-bottom: 3px solid var(--brand); }
+.top-in { max-width: 1240px; margin: 0 auto; padding: 18px 24px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+.brand img { height: 34px; display: block; }
+.wordmark { font-weight: 700; font-size: 26px; letter-spacing: -0.5px; color: var(--brand); line-height: 1; }
+.wordmark small { display: block; font-size: 10px; letter-spacing: 2.4px; text-transform: uppercase; color: var(--head-ink-2); font-weight: 500; margin-top: 3px; }
+.title { flex: 1 1 320px; min-width: 0; }
+.title h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.2px; }
+.title .ruta { color: var(--head-ink-2); font-size: 13px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-size: 12px; color: var(--head-ink-2); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(255,255,255,0.08); color: var(--head-ink); }
+.chip svg { width: 14px; height: 14px; flex: none; }
+
+/* ---------- Layout ---------- */
+main { max-width: 1240px; margin: 0 auto; padding: 24px; display: grid; gap: 16px; }
+.row { display: grid; gap: 16px; }
+.row-hero { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.row-2 { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+@media (max-width: 900px) { .row-hero, .row-2 { grid-template-columns: 1fr; } main { padding: 16px; } }
+@media (max-width: 520px) {
+  .top-in { padding: 16px; } .meta { align-items: flex-start; } .card { padding: 16px; }
+  .hero-num { font-size: 48px; } .kpis { gap: 12px; } .kpi { padding: 14px; } .kpi .v { font-size: 22px; }
+  .heat, .solar-band { grid-template-columns: 58px repeat(24, minmax(0, 1fr)); gap: 1px; }
+  .heat .c { height: 22px; border-radius: 2px; } .scale .bar { width: 110px; }
+}
+
+.card { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px var(--hair); padding: 20px; min-width: 0; }
+.card-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.card-h h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.card-h .sub { color: var(--ink-2); font-size: 12px; margin-top: 2px; }
+.tog { font: inherit; font-size: 12px; font-weight: 600; color: var(--ink-2); background: transparent; border: 1px solid var(--hair); border-radius: 8px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
+.tog:hover { color: var(--ink); border-color: var(--axis); }
+.tog:focus-visible { outline: 2px solid var(--brand-dark); outline-offset: 2px; }
+
+/* ---------- Hero / tiempo real ---------- */
+.hero-label { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+.hero-num { font-size: 56px; font-weight: 600; letter-spacing: -1.5px; line-height: 1.05; margin: 4px 0 2px; }
+.hero-num span { font-size: 22px; font-weight: 500; letter-spacing: 0; color: var(--ink-2); margin-left: 6px; }
+.hero-sub { color: var(--ink-2); font-size: 12px; margin-bottom: 16px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { color: var(--ink-2); font-weight: 500; font-size: 12px; }
+th:first-child, td:first-child { text-align: left; }
+td { font-variant-numeric: tabular-nums; }
+tbody tr:last-child td { border-bottom: none; }
+.scrollx { overflow-x: auto; margin: 0 -4px; }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+.st { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.st svg { width: 13px; height: 13px; }
+.st.ok { color: var(--good-ink); } .st.warn { color: var(--warn-ink); } .st.crit { color: var(--crit-ink); }
+.callout { margin-top: 14px; display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--warn) 12%, transparent); font-size: 12.5px; }
+.callout svg { width: 16px; height: 16px; flex: none; margin-top: 1px; color: var(--warn-ink); }
+.callout b { font-weight: 600; }
+
+/* ---------- KPIs ---------- */
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px var(--hair); padding: 16px 18px; min-width: 0; }
+.kpi .l { font-size: 12.5px; color: var(--ink-2); font-weight: 500; }
+.kpi .v { font-size: 26px; font-weight: 600; letter-spacing: -0.5px; margin-top: 6px; line-height: 1.15; }
+.kpi .v small { font-size: 14px; font-weight: 500; color: var(--ink-2); margin-left: 4px; letter-spacing: 0; }
+.kpi .d { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+.kpi .d b { color: var(--ink); font-weight: 600; }
+
+/* ---------- Gráficos ---------- */
+.plot { position: relative; height: 300px; }
+.plot.sm { height: 250px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); margin: -4px 0 10px; }
+.legend span { display: inline-flex; align-items: center; }
+.tablewrap { display: none; max-height: 320px; overflow: auto; }
+.card.show-table .plot, .card.show-table .heat, .card.show-table .legend, .card.show-table .scale { display: none; }
+.card.show-table .tablewrap { display: block; }
+.nota { color: var(--ink-2); font-size: 12px; margin-top: 10px; }
+
+/* ---------- Mapa de calor ---------- */
+.heat { display: grid; grid-template-columns: 74px repeat(24, minmax(0, 1fr)); gap: 2px; font-size: 11px; }
+.heat .hd { color: var(--ink-2); text-align: center; padding-bottom: 2px; font-variant-numeric: tabular-nums; }
+.heat .rl { color: var(--ink-2); display: flex; align-items: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.heat .c { height: 26px; border-radius: 3px; outline: none; }
+.heat .c.na { background: repeating-linear-gradient(135deg, transparent 0 4px, var(--grid) 4px 5px); }
+.heat .c:hover, .heat .c:focus-visible { box-shadow: 0 0 0 2px var(--ink); }
+.scale { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: 11.5px; color: var(--ink-2); }
+.scale .bar { width: 180px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--q0), var(--q1), var(--q2), var(--q3), var(--q4), var(--q5), var(--q6)); }
+.solar-band { display: grid; grid-template-columns: 74px repeat(24, minmax(0, 1fr)); gap: 2px; margin-top: 4px; font-size: 11px; color: var(--ink-2); }
+.solar-band .sb { grid-column: 11 / span 10; border-top: 2px solid var(--brand); padding-top: 3px; text-align: center; }
+
+/* ---------- Tooltip (mapa de calor) ---------- */
+#tip { position: fixed; pointer-events: none; z-index: 10; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--hair), 0 6px 18px rgba(0,0,0,0.12); border-radius: 8px; padding: 7px 10px; font-size: 12px; display: none; }
+#tip b { font-size: 14px; font-weight: 600; display: block; }
+#tip span { color: var(--ink-2); }
+
+footer { max-width: 1240px; margin: 0 auto; padding: 8px 24px 32px; color: var(--ink-2); font-size: 12px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.error { background: var(--surface); border-radius: 12px; padding: 24px; box-shadow: 0 0 0 1px var(--hair); }
+.dim { opacity: .45; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" id="brand" href="#"></a>
+    <div class="title">
+      <h1>Monitoreo de consumo eléctrico</h1>
+      <div class="ruta" id="ruta">Cargando…</div>
+    </div>
+    <div class="meta">
+      <span class="chip" id="estado"></span>
+      <span id="actualizado"></span>
+    </div>
+  </div>
+</header>
+
+<main id="app">
+  <div class="row row-hero">
+    <section class="card" id="card-rt">
+      <div class="hero-label">Potencia activa ahora</div>
+      <div class="hero-num" id="rt-p">–</div>
+      <div class="hero-sub" id="rt-t"></div>
+      <div class="scrollx"><table aria-label="Mediciones por fase">
+        <thead><tr><th>Fase</th><th>Tensión</th><th>Corriente</th><th>P</th><th>Q</th><th>cos φ</th></tr></thead>
+        <tbody id="rt-body"></tbody>
+      </table></div>
+      <div id="rt-callout"></div>
+    </section>
+    <section class="kpis" id="kpis" aria-label="Indicadores"></section>
+  </div>
+
+  <section class="card" id="card-pot">
+    <div class="card-h">
+      <div><h2>Potencia activa · últimos 7 días</h2><div class="sub">kW, promedio cada 15 minutos</div></div>
+      <button class="tog" data-card="card-pot">Ver tabla</button>
+    </div>
+    <div class="plot"><canvas id="ch-pot" role="img" aria-label="Curva de potencia de los últimos 7 días"></canvas></div>
+    <div class="tablewrap" id="tb-pot"></div>
+  </section>
+
+  <section class="card" id="card-heat">
+    <div class="card-h">
+      <div><h2>Perfil horario</h2><div class="sub">kW promedio en cada hora, por día. Sirve para ver turnos de trabajo y consumo en horario solar.</div></div>
+      <button class="tog" data-card="card-heat">Ver tabla</button>
+    </div>
+    <div class="heat" id="heat"></div>
+    <div class="solar-band" aria-hidden="true"><div class="sb">horario solar útil (9 a 19 h)</div></div>
+    <div class="scale"><span>0 kW</span><span class="bar"></span><span id="heat-max"></span><span style="margin-left:12px">▨ sin datos</span></div>
+    <div class="tablewrap" id="tb-heat"></div>
+  </section>
+
+  <div class="row row-2">
+    <section class="card" id="card-dia">
+      <div class="card-h">
+        <div><h2>Energía diaria · <span id="mes-nombre"></span></h2><div class="sub">kWh por día; el día de hoy está en curso</div></div>
+        <button class="tog" data-card="card-dia">Ver tabla</button>
+      </div>
+      <div class="plot sm"><canvas id="ch-dia" role="img" aria-label="Energía diaria del mes"></canvas></div>
+      <div class="tablewrap" id="tb-dia"></div>
+    </section>
+    <section class="card" id="card-mes">
+      <div class="card-h">
+        <div><h2>Energía mensual · <span id="anio"></span></h2><div class="sub">MWh por mes; el mes actual está en curso</div></div>
+        <button class="tog" data-card="card-mes">Ver tabla</button>
+      </div>
+      <div class="plot sm"><canvas id="ch-mes" role="img" aria-label="Energía mensual del año"></canvas></div>
+      <div class="tablewrap" id="tb-mes"></div>
+    </section>
+  </div>
+
+  <section class="card" id="card-fase">
+    <div class="card-h">
+      <div><h2>Energía por fase</h2><div class="sub">kWh por mes en cada fase</div></div>
+      <button class="tog" data-card="card-fase">Ver tabla</button>
+    </div>
+    <div class="legend" id="lg-fase"></div>
+    <div class="plot sm"><canvas id="ch-fase" role="img" aria-label="Energía mensual por fase"></canvas></div>
+    <div class="tablewrap" id="tb-fase"></div>
+    <div class="nota" id="nota-fase"></div>
+  </section>
+</main>
+
+<footer>
+  <span>Datos: Powermate (Powermeter) · actualización automática cada hora</span>
+  <span id="avisos"></span>
+  <span>Teksar Ingeniería SRL</span>
+</footer>
+<div id="tip" role="tooltip"></div>
+
+<script>
+/* ================================================================
+   Configuración
+   ================================================================ */
+// Para usar los logos de Teksar, pegá acá el data URI en base64 (el mismo que usan el cotizador y la app de obras).
+// Si queda vacío, se muestra la palabra "teksar" en Montserrat.
+const LOGO_ICONO = "";      // ej. "data:image/png;base64,iVBOR..."
+const LOGO_TEXTO = "";      // ej. "data:image/png;base64,iVBOR..."
+const DATA_URL = "data.json";
+const HORAS_DESACTUALIZADO = 3;   // si data.json es más viejo, el estado pasa a "Desactualizado"
+
+/* ================================================================
+   Utilidades
+   ================================================================ */
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const nf = (d) => new Intl.NumberFormat("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const f0 = nf(0), f1 = nf(1), f2 = nf(2);
+const fmt = (v, d = 1) => v == null || isNaN(v) ? "–" : nf(d).format(v);
+const kwhAuto = (kwh) => Math.abs(kwh) >= 1000 ? [f2.format(kwh / 1000), "MWh"] : [f0.format(kwh), "kWh"];
+
+let TZ = "America/Argentina/Buenos_Aires";
+const partsCache = new Map();
+function partes(ms) {
+  // fecha/hora local en la zona del medidor
+  const k = Math.floor(ms / 60000);
+  if (partsCache.has(k)) return partsCache.get(k);
+  const p = {};
+  for (const x of new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23" }).formatToParts(ms)) p[x.type] = x.value;
+  const r = { fecha: `${p.year}-${p.month}-${p.day}`, h: +p.hour, m: +p.minute, dow: p.weekday };
+  partsCache.set(k, r);
+  return r;
+}
+const DOW = { Sun: "dom", Mon: "lun", Tue: "mar", Wed: "mié", Thu: "jue", Fri: "vie", Sat: "sáb" };
+const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const MES3 = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const fechaCorta = (iso) => { const [y, m, d] = iso.split("-"); return `${d}/${m}`; };
+const dowDeFecha = (iso) => ["dom","lun","mar","mié","jue","vie","sáb"][new Date(iso + "T12:00:00Z").getUTCDay()];
+function fechaHora(ms) { const p = partes(ms); return `${DOW[p.dow]} ${fechaCorta(p.fecha)} ${String(p.h).padStart(2, "0")}:${String(p.m).padStart(2, "0")}`; }
+function medianoche(ms) { // ms UTC de la medianoche local que contiene a ms
+  const p = partes(ms); return ms - (p.h * 60 + p.m) * 60000 - (ms % 60000);
+}
+function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
+
+const ICON = {
+  ok: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>',
+  warn: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5l7 12.5H1L8 1.5z" opacity=".9"/><path d="M8 6v4M8 12v.01" stroke="#111" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  crit: '<svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="7"/><path d="M8 4.5v4.5M8 11.3v.01" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  dot: (c) => `<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="${c}"/></svg>`,
+};
+
+function tabla(cont, cabeceras, filas) {
+  const t = el("table"), th = el("thead"), tr = el("tr");
+  cabeceras.forEach((h) => tr.appendChild(el("th", null, h)));
+  th.appendChild(tr); t.appendChild(th);
+  const tb = el("tbody");
+  filas.forEach((f) => { const r = el("tr"); f.forEach((c) => r.appendChild(el("td", null, c))); tb.appendChild(r); });
+  t.appendChild(tb); cont.replaceChildren(t);
+}
+
+document.querySelectorAll(".tog").forEach((b) => b.addEventListener("click", () => {
+  const c = $(b.dataset.card); const on = c.classList.toggle("show-table");
+  b.textContent = on ? "Ver gráfico" : "Ver tabla";
+}));
+
+/* ================================================================
+   Chart.js: estilo común
+   ================================================================ */
+const charts = [];
+function base() {
+  const ink2 = css("--ink-2"), grid = css("--grid"), axis = css("--axis");
+  Chart.defaults.font.family = css("--font");
+  Chart.defaults.font.size = 11.5;
+  Chart.defaults.color = ink2;
+  return {
+    ink2, grid, axis,
+    tooltip: {
+      backgroundColor: css("--surface"), titleColor: ink2, bodyColor: css("--ink"),
+      borderColor: css("--hair"), borderWidth: 1, padding: 10, cornerRadius: 8, displayColors: true,
+      boxWidth: 12, boxHeight: 2, usePointStyle: false,
+      titleFont: { weight: "500", size: 11.5 }, bodyFont: { weight: "600", size: 13 },
+    },
+  };
+}
+// línea vertical que sigue al puntero
+const crosshair = {
+  id: "crosshair",
+  afterDatasetsDraw(c) {
+    const a = c.tooltip && c.tooltip.getActiveElements();
+    if (!a || !a.length) return;
+    const x = a[0].element.x, { top, bottom } = c.chartArea, g = c.ctx;
+    g.save(); g.strokeStyle = css("--axis"); g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(x) + .5, top); g.lineTo(Math.round(x) + .5, bottom); g.stroke(); g.restore();
+  },
+};
+// línea de referencia punteada con nombre y valor
+const refLine = {
+  id: "refLine",
+  beforeDatasetsDraw(c, _a, o) {
+    if (!o || o.value == null) return;
+    const y = c.scales.y.getPixelForValue(o.value), { left, right } = c.chartArea, g = c.ctx;
+    g.save(); g.strokeStyle = css("--ink-2"); g.lineWidth = 1.5; g.setLineDash([6, 4]);
+    g.beginPath(); g.moveTo(left, y); g.lineTo(right, y); g.stroke(); g.restore();
+  },
+  afterDatasetsDraw(c, _a, o) {
+    if (!o || o.value == null || !o.label) return;
+    const y = c.scales.y.getPixelForValue(o.value), { right } = c.chartArea, g = c.ctx;
+    g.save(); g.font = `600 11px ${css("--font")}`;
+    const w = g.measureText(o.label).width, h = 18, x = right - w - 10, top = y - h - 4;
+    g.fillStyle = css("--surface"); g.strokeStyle = css("--hair"); g.lineWidth = 1;
+    g.beginPath(); g.roundRect(x - 6, top, w + 12, h, 5); g.fill(); g.stroke();
+    g.fillStyle = css("--ink-2"); g.textAlign = "left"; g.textBaseline = "middle";
+    g.fillText(o.label, x, top + h / 2 + 0.5); g.restore();
+  },
+};
+
+/* ================================================================
+   Render
+   ================================================================ */
+let D = null;
+
+function renderEncabezado() {
+  const m = D.medidor || {};
+  const brand = $("brand"); brand.replaceChildren();
+  if (LOGO_ICONO) { const i = el("img"); i.src = LOGO_ICONO; i.alt = ""; brand.appendChild(i); }
+  if (LOGO_TEXTO) { const i = el("img"); i.src = LOGO_TEXTO; i.alt = "Teksar"; brand.appendChild(i); }
+  else { const w = el("div", "wordmark", "teksar"); w.appendChild(el("small", null, "ingeniería")); brand.appendChild(w); }
+
+  $("ruta").textContent = [m.empresa, m.zona, m.nodo].filter(Boolean).join(" › ") + (m.producto ? `  ·  Powermeter ${m.producto} · ${m.fases || 3} fases · medidor ${m.id}` : "");
+  const gen = Date.parse(D.generado);
+  const viejo = (Date.now() - gen) / 3.6e6 > HORAS_DESACTUALIZADO;
+  const estado = $("estado");
+  if (viejo) estado.innerHTML = ICON.warn.replace('fill="currentColor"', `fill="${css("--warn")}"`) + "<span>Datos desactualizados</span>";
+  else if (m.online === false) estado.innerHTML = ICON.dot(css("--crit")) + "<span>Medidor fuera de línea</span>";
+  else estado.innerHTML = ICON.dot(css("--good")) + "<span>Medidor en línea</span>";
+  $("actualizado").textContent = "Actualizado " + fechaHora(gen);
+}
+
+function renderTiempoReal() {
+  const rt = D.tiempo_real;
+  if (!rt) { $("card-rt").querySelector(".hero-sub").textContent = "Sin lectura en tiempo real"; return; }
+  const p = rt.total.p_kw;
+  $("rt-p").innerHTML = ""; $("rt-p").append(fmt(p, 1)); $("rt-p").appendChild(el("span", null, "kW"));
+  $("rt-t").textContent = `Lectura ${fechaHora(Date.parse(rt.t))} · Q ${fmt(rt.total.q_kvar, 1)} kVAr · cos φ total ${fmt(rt.total.cos_fi, 2)}`;
+  const tb = $("rt-body"); tb.replaceChildren();
+  const color = { R: css("--s-r"), S: css("--s-s"), T: css("--s-t") };
+  const bajos = [];
+  for (const f of rt.fases) {
+    const tr = el("tr");
+    const td0 = el("td"); const k = el("span", "key"); k.style.background = color[f.fase]; td0.append(k, `Fase ${f.fase}`); tr.appendChild(td0);
+    tr.appendChild(el("td", null, `${fmt(f.v, 1)} V`));
+    tr.appendChild(el("td", null, `${fmt(f.i, 1)} A`));
+    tr.appendChild(el("td", null, `${fmt(f.p_kw, 1)} kW`));
+    tr.appendChild(el("td", null, `${fmt(f.q_kvar, 1)} kVAr`));
+    const td = el("td"); const s = el("span", "st");
+    const c = f.cos_fi;
+    const nivel = c == null ? null : c >= 0.9 ? "ok" : c >= 0.7 ? "warn" : "crit";
+    if (nivel) { s.classList.add(nivel); s.innerHTML = ICON[nivel]; s.append(fmt(c, 2)); if (nivel === "crit") bajos.push(f); }
+    else s.append("–");
+    td.appendChild(s); tr.appendChild(td); tb.appendChild(tr);
+  }
+  const box = $("rt-callout"); box.replaceChildren();
+  if (bajos.length && rt.total.cos_fi >= 0.85) {
+    const c = el("div", "callout"); c.innerHTML = ICON.warn;
+    const t = el("div");
+    const b = el("b", null, "cos φ por fase muy dispar. ");
+    t.append(b, `${bajos.map((f) => `Fase ${f.fase}: ${fmt(f.cos_fi, 2)}`).join(", ")} con el total en ${fmt(rt.total.cos_fi, 2)}. ` +
+      "Puede ser carga real desbalanceada o TI que no corresponden a su fase de tensión; conviene verificarlo antes de usar el reparto por fase.");
+    c.appendChild(t); box.appendChild(c);
+  }
+}
+
+function renderKPIs() {
+  const k = $("kpis"); k.replaceChildren();
+  const add = (label, valor, unidad, detalle) => {
+    const c = el("div", "kpi"); c.appendChild(el("div", "l", label));
+    const v = el("div", "v", valor); if (unidad) v.appendChild(el("small", null, unidad)); c.appendChild(v);
+    if (detalle) { const d = el("div", "d"); d.append(...detalle); c.appendChild(d); }
+    k.appendChild(c);
+  };
+  // energía del mes a la fecha
+  const dias = D.energia_diaria_mes || [];
+  const totMes = dias.reduce((s, [, v]) => s + (v || 0), 0);
+  const [vMes, uMes] = kwhAuto(totMes);
+  add("Energía del mes", vMes, uMes, [dias.length ? `al ${fechaCorta(dias[dias.length - 1][0])}` : ""]);
+  // proyección
+  const pr = D.proyeccion_mes;
+  if (pr && pr.kwh_proyectado != null) {
+    const [v, u] = kwhAuto(pr.kwh_proyectado);
+    const signo = pr.variacion_pct > 0 ? "▲ +" : pr.variacion_pct < 0 ? "▼ " : "";
+    const [va, ua] = kwhAuto(pr.kwh_mes_anterior);
+    add("Proyección del mes", v, u, [el("b", null, `${signo}${fmt(pr.variacion_pct, 1)} %`), ` vs mes anterior (${va} ${ua})`]);
+  }
+  // demanda máxima
+  const mx = D.potencia_max_7d;
+  if (mx) add("Demanda máxima · 7 días", fmt(mx.kw, 1), "kW", [fechaHora(Date.parse(mx.t)) + " (5 min)"]);
+  // consumo base y energía en horario solar (desde la curva de 15 min)
+  const s = serie();
+  if (s.length) {
+    const noche = s.filter((p) => { const h = partes(p.x).h; return h >= 0 && h < 6 && p.y != null; }).map((p) => p.y).sort((a, b) => a - b);
+    const base = noche.length ? noche[Math.floor(noche.length / 2)] : null;
+    add("Consumo base", fmt(base, 1), "kW", ["mediana entre 0 y 6 h, últimos 7 días"]);
+    let tot = 0, sol = 0;
+    for (const p of s) { if (p.y == null) continue; const e = p.y * 0.25; tot += e; const h = partes(p.x).h; if (h >= 9 && h < 19) sol += e; }
+    add("Energía en horario solar", tot ? fmt(100 * sol / tot, 0) : "–", "%", [`entre 9 y 19 h · ${f0.format(sol)} de ${f0.format(tot)} kWh en 7 días`]);
+  }
+  if (D.cos_fi_mes != null) add("cos φ del mes", fmt(D.cos_fi_mes, 2), "", [`referencia habitual: 0,95 · ${D.cos_fi_mes >= 0.95 ? "cumple" : "por debajo"}`]);
+}
+
+let _serie = null;
+function serie() {
+  if (_serie) return _serie;
+  const p = D.potencia_15min; if (!p) return (_serie = []);
+  const t0 = Date.parse(p.inicio), paso = p.paso_min * 60000;
+  return (_serie = p.kw.map((y, i) => ({ x: t0 + i * paso, y })));
+}
+
+function renderPotencia(B) {
+  const s = serie(); if (!s.length) return;
+  const main = css("--s-main");
+  const xmin = s[0].x, xmax = s[s.length - 1].x;
+  const ticks = []; for (let t = medianoche(xmin) + 86400000; t <= xmax; t += 86400000) ticks.push(t);
+  const mx = D.potencia_max_7d;
+  charts.push(new Chart($("ch-pot"), {
+    type: "line",
+    data: { datasets: [{ data: s, borderColor: main, borderWidth: 2, borderJoinStyle: "round", borderCapStyle: "round",
+      pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: main, pointHoverBorderColor: css("--surface"), pointHoverBorderWidth: 2,
+      fill: "origin", backgroundColor: hexA(main, 0.10), tension: 0, spanGaps: false }] },
+    options: {
+      parsing: false, normalized: true, animation: false, maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      layout: { padding: { top: 18 } },
+      plugins: {
+        legend: { display: false },
+        refLine: mx ? { value: mx.kw, label: `Pico 5 min · ${fmt(mx.kw, 1)} kW` } : {},
+        tooltip: { ...B.tooltip, displayColors: false, callbacks: { title: (it) => fechaHora(it[0].parsed.x), label: (it) => `${fmt(it.parsed.y, 1)} kW` } },
+      },
+      scales: {
+        x: { type: "linear", min: xmin, max: xmax, grid: { color: B.grid, drawTicks: false }, border: { color: B.axis },
+          afterBuildTicks: (ax) => { ax.ticks = ticks.map((v) => ({ value: v })); },
+          ticks: { autoSkip: false, maxRotation: 0, padding: 6, callback: function (v, i) {
+            const porTick = this.width / Math.max(1, ticks.length), p = partes(v + 3600000);
+            if (porTick >= 80) return `${DOW[p.dow]} ${fechaCorta(p.fecha)}`;
+            if (porTick >= 42) return fechaCorta(p.fecha);
+            return i % 2 ? "" : fechaCorta(p.fecha);
+          } } },
+        y: { beginAtZero: true, grid: { color: B.grid, drawTicks: false }, border: { display: false },
+          ticks: { padding: 8, callback: (v) => `${f0.format(v)} kW` } },
+      },
+    },
+    plugins: [crosshair, refLine],
+  }));
+  // tabla: horaria para que sea legible
+  const filas = []; const porHora = new Map();
+  for (const p of s) { if (p.y == null) continue; const q = partes(p.x); const k = `${q.fecha} ${String(q.h).padStart(2, "0")}:00`; const e = porHora.get(k) || [0, 0]; e[0] += p.y; e[1]++; porHora.set(k, e); }
+  for (const [k, [sum, n]] of porHora) filas.push([`${dowDeFecha(k.slice(0, 10))} ${fechaCorta(k.slice(0, 10))} ${k.slice(11)}`, `${fmt(sum / n, 1)} kW`]);
+  tabla($("tb-pot"), ["Hora (promedio horario)", "Potencia"], filas);
+}
+
+function renderHeat() {
+  const s = serie(); if (!s.length) return;
+  const acc = new Map();
+  for (const p of s) { if (p.y == null) continue; const q = partes(p.x); const k = q.fecha; if (!acc.has(k)) acc.set(k, Array.from({ length: 24 }, () => [0, 0])); const c = acc.get(k)[q.h]; c[0] += p.y; c[1]++; }
+  const dias = [...acc.keys()].sort();
+  let max = 0; for (const d of dias) for (const [sum, n] of acc.get(d)) if (n) max = Math.max(max, sum / n);
+  const ramp = ["--q0", "--q1", "--q2", "--q3", "--q4", "--q5", "--q6"].map(css);
+  const colorDe = (v) => {
+    const t = Math.max(0, Math.min(1, v / (max || 1))) * (ramp.length - 1);
+    const i = Math.floor(t), f = t - i; if (i >= ramp.length - 1) return ramp[ramp.length - 1];
+    const a = parseInt(ramp[i].slice(1), 16), b = parseInt(ramp[i + 1].slice(1), 16);
+    const mix = (sh) => Math.round(((a >> sh) & 255) * (1 - f) + ((b >> sh) & 255) * f);
+    return `rgb(${mix(16)},${mix(8)},${mix(0)})`;
+  };
+  const g = $("heat"); g.replaceChildren(); g.appendChild(el("div"));
+  for (let h = 0; h < 24; h++) g.appendChild(el("div", "hd", h % 3 === 0 ? String(h).padStart(2, "0") : ""));
+  const tip = $("tip");
+  const filasTabla = [];
+  for (const d of dias) {
+    g.appendChild(el("div", "rl", `${dowDeFecha(d)} ${fechaCorta(d)}`));
+    const fila = [`${dowDeFecha(d)} ${fechaCorta(d)}`];
+    acc.get(d).forEach(([sum, n], h) => {
+      const c = el("div", "c"); c.tabIndex = 0;
+      const v = n ? sum / n : null;
+      const txt = v == null ? "sin datos" : `${fmt(v, 1)} kW`;
+      if (v == null) c.classList.add("na"); else c.style.background = colorDe(v);
+      const rango = `${dowDeFecha(d)} ${fechaCorta(d)} · ${String(h).padStart(2, "0")}–${String(h + 1).padStart(2, "0")} h`;
+      c.setAttribute("aria-label", `${rango}: ${txt}`);
+      const show = (ev) => {
+        tip.replaceChildren(el("b", null, txt), el("span", null, rango)); tip.style.display = "block";
+        const r = c.getBoundingClientRect(); const tw = tip.offsetWidth;
+        tip.style.left = Math.min(window.innerWidth - tw - 8, Math.max(8, r.left + r.width / 2 - tw / 2)) + "px";
+        tip.style.top = (r.top - tip.offsetHeight - 8) + "px";
+      };
+      c.addEventListener("pointerenter", show); c.addEventListener("focus", show);
+      c.addEventListener("pointerleave", () => (tip.style.display = "none")); c.addEventListener("blur", () => (tip.style.display = "none"));
+      g.appendChild(c);
+      fila.push(v == null ? "" : fmt(v, 1));
+    });
+    filasTabla.push(fila);
+  }
+  $("heat-max").textContent = `${fmt(max, 0)} kW`;
+  tabla($("tb-heat"), ["Día", ...Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, "0")} h`)], filasTabla);
+}
+
+function barras(canvas, labels, valores, opts, B) {
+  const main = css("--s-main");
+  const colores = valores.map((_, i) => opts.parcial === i ? hexA(main, 0.45) : main);
+  charts.push(new Chart(canvas, {
+    type: "bar",
+    data: { labels, datasets: [{ data: valores, backgroundColor: colores, hoverBackgroundColor: colores.map(() => css("--brand-dark")),
+      borderRadius: 4, borderSkipped: "start", maxBarThickness: 24, categoryPercentage: 0.86, barPercentage: 0.92 }] },
+    options: {
+      animation: false, maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: false }, refLine: opts.ref || {},
+        tooltip: { ...B.tooltip, displayColors: false, callbacks: { title: (it) => opts.titulo(it[0].dataIndex), label: (it) => opts.valor(it.parsed.y, it.dataIndex) } } },
+      scales: {
+        x: { grid: { display: false }, border: { color: B.axis }, ticks: { maxRotation: 0, autoSkip: true, autoSkipPadding: 6 } },
+        y: { beginAtZero: true, grid: { color: B.grid, drawTicks: false }, border: { display: false }, ticks: { padding: 8, callback: opts.eje } },
+      },
+    },
+    plugins: [refLine],
+  }));
+}
+
+function renderDiaria(B) {
+  const d = D.energia_diaria_mes || []; if (!d.length) return;
+  const ult = d[d.length - 1][0];
+  const [y, m] = ult.split("-");
+  $("mes-nombre").textContent = `${MESES[+m - 1]} ${y}`;
+  const hoy = partes(Date.now()).fecha;
+  const iParcial = d.findIndex(([f]) => f === hoy);
+  const habiles = d.filter(([f, v], i) => i !== iParcial && !["sáb", "dom"].includes(dowDeFecha(f)) && v > 0).map(([, v]) => v);
+  const prom = habiles.length ? habiles.reduce((a, b) => a + b, 0) / habiles.length : null;
+  barras($("ch-dia"), d.map(([f]) => String(+f.slice(8))), d.map(([, v]) => v), {
+    parcial: iParcial >= 0 ? iParcial : null,
+    ref: prom ? { value: prom, label: `Promedio días hábiles · ${f0.format(prom)} kWh` } : null,
+    titulo: (i) => `${dowDeFecha(d[i][0])} ${fechaCorta(d[i][0])}${i === iParcial ? " · en curso" : ""}`,
+    valor: (v) => `${fmt(v, 1)} kWh`,
+    eje: (v) => `${f0.format(v)}`,
+  }, B);
+  tabla($("tb-dia"), ["Día", "Energía"], d.map(([f, v], i) => [`${dowDeFecha(f)} ${fechaCorta(f)}${i === iParcial ? " (en curso)" : ""}`, `${fmt(v, 1)} kWh`]));
+}
+
+function renderMensual(B) {
+  let d = D.energia_mensual_anio || []; if (!d.length) return;
+  const primero = d.findIndex(([, v]) => v > 0); if (primero > 0) d = d.slice(primero);
+  $("anio").textContent = d[d.length - 1][0].slice(0, 4);
+  const mesActual = partes(Date.now()).fecha.slice(0, 7);
+  const iParcial = d.findIndex(([f]) => f.slice(0, 7) === mesActual);
+  const pr = D.proyeccion_mes;
+  barras($("ch-mes"), d.map(([f]) => MES3[+f.slice(5, 7) - 1]), d.map(([, v]) => v / 1000), {
+    parcial: iParcial >= 0 ? iParcial : null,
+    titulo: (i) => `${MESES[+d[i][0].slice(5, 7) - 1]} ${d[i][0].slice(0, 4)}${i === iParcial ? " · en curso" : ""}`,
+    valor: (v, i) => `${fmt(v, 2)} MWh` + (i === iParcial && pr && pr.kwh_proyectado ? ` (proyección ${fmt(pr.kwh_proyectado / 1000, 2)} MWh)` : ""),
+    eje: (v) => `${f0.format(v)} MWh`,
+  }, B);
+  tabla($("tb-mes"), ["Mes", "Energía"], d.map(([f, v], i) => [`${MESES[+f.slice(5, 7) - 1]} ${f.slice(0, 4)}${i === iParcial ? " (en curso)" : ""}`, `${fmt(v, 1)} kWh`]));
+}
+
+function renderFases(B) {
+  let d = D.energia_por_fase_mes || []; if (!d.length) return;
+  const primero = d.findIndex((r) => r[1] || r[2] || r[3]); if (primero > 0) d = d.slice(primero);
+  const cols = { R: css("--s-r"), S: css("--s-s"), T: css("--s-t") };
+  const lg = $("lg-fase"); lg.replaceChildren();
+  for (const f of "RST") { const s = el("span"); const k = el("span", "key"); k.style.background = cols[f]; s.append(k, `Fase ${f}`); lg.appendChild(s); }
+  charts.push(new Chart($("ch-fase"), {
+    type: "bar",
+    data: { labels: d.map((r) => MES3[+r[0].slice(5, 7) - 1]),
+      datasets: ["R", "S", "T"].map((f, j) => ({ label: `Fase ${f}`, data: d.map((r) => r[j + 1]), backgroundColor: cols[f],
+        borderRadius: 4, borderSkipped: "start", maxBarThickness: 18, categoryPercentage: 0.72, barPercentage: 0.88 })) },
+    options: {
+      animation: false, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: false },
+        tooltip: { ...B.tooltip, boxWidth: 12, boxHeight: 2, callbacks: {
+          title: (it) => `${MESES[+d[it[0].dataIndex][0].slice(5, 7) - 1]} ${d[it[0].dataIndex][0].slice(0, 4)}`,
+          label: (it) => `${fmt(it.parsed.y, 0)} kWh  ${it.dataset.label}`,
+          labelColor: (it) => ({ borderColor: it.dataset.backgroundColor, backgroundColor: it.dataset.backgroundColor }) } } },
+      scales: {
+        x: { grid: { display: false }, border: { color: B.axis } },
+        y: { grid: { color: B.grid, drawTicks: false }, border: { display: false }, ticks: { padding: 8, callback: (v) => `${f0.format(v)}` },
+          title: { display: true, text: "kWh", color: B.ink2 } },
+      },
+    },
+  }));
+  tabla($("tb-fase"), ["Mes", "Fase R", "Fase S", "Fase T", "Total"], d.map((r) => [`${MESES[+r[0].slice(5, 7) - 1]} ${r[0].slice(0, 4)}`, ...[1, 2, 3].map((j) => `${fmt(r[j], 1)} kWh`), `${fmt(r[1] + r[2] + r[3], 1)} kWh`]));
+  const neg = d.filter((r) => r[1] < 0 || r[2] < 0 || r[3] < 0);
+  $("nota-fase").textContent = neg.length
+    ? `Hay energía negativa en ${neg.map((r) => MESES[+r[0].slice(5, 7) - 1]).join(", ")}: en un medidor de consumo suele indicar un TI invertido o cruzado en ese período.`
+    : "";
+}
+
+function renderTodo() {
+  charts.splice(0).forEach((c) => c.destroy());
+  _serie = null;
+  const B = base();
+  renderEncabezado(); renderTiempoReal(); renderKPIs(); renderPotencia(B); renderHeat(); renderDiaria(B); renderMensual(B); renderFases(B);
+  const av = D.avisos || []; $("avisos").textContent = av.length ? `Avisos de la última corrida: ${av.length}` : "";
+}
+
+async function iniciar() {
+  try {
+    if (window.__DATA__) D = window.__DATA__;   // vista previa con datos embebidos
+    else {
+      const r = await fetch(DATA_URL + "?t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      D = await r.json();
+    }
+    TZ = D.zona_horaria || TZ;
+    renderTodo();
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderTodo);
+  } catch (e) {
+    const box = el("div", "error");
+    box.append(el("b", null, "No se pudo leer data.json. "), `(${e.message}). Si abriste el archivo con doble clic, servilo desde GitHub Pages o con "python -m http.server".`);
+    $("app").replaceChildren(box);
+    $("ruta").textContent = "";
+  }
+}
+iniciar();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "api_base": "https://api.powermeter.io",
+  "login_path": "/auth/login/",
+  "auth_scheme": "Bearer",
+  "medidor_id": 2669,
+  "nodo_id": 26780,
+  "zona_horaria": "America/Argentina/Buenos_Aires",
+  "tiempo_real_path": "/meters/electric/{medidor_id}/realtime_token",
+  "endpoints": {
+    "potencia_7d": "/meters/electric/energy/instant-v2?filter=26780&range=ULTIMOS_7_DIAS&granularity=5&fields=p&response_format=v2",
+    "energia_diaria_mes": "/meters/electric/energy/history?filter=26780&range=ESTE_MES&period=DAILY&fields=kwh&response_format=v2",
+    "energia_mensual_anio": "/meters/electric/energy/history?filter=26780&range=ESTE_ANO&period=MONTHLY&fields=kwh&response_format=v2",
+    "energia_por_fase": "/meters/electric/energy/history?filter=26780&fields=kwh&showPhase=true&period=monthly&range=ESTE_ANO",
+    "proyeccion_mes": "/meters/electric/energy/forecast?filter=26780&fields=kwh&period=MONTHLY",
+    "cos_fi_mes": "/meters/electric/energy/history?filter=26780&response_format=v2&range=ESTE_MES&fields=cos_fi&period=MONTHLY"
+  }
+}
